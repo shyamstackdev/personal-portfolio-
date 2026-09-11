@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <title>Website Settings & Security | Admin Console</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-indigo-500 selection:text-white">
+
+  <div id="admin-shell">
+    
+    <div class="space-y-8 max-w-4xl">
+      
+      <!-- Top Title Bar -->
+      <div>
+        <h1 class="text-2xl font-extrabold text-white tracking-tight">Website Settings & Security</h1>
+        <p class="text-xs text-slate-400 mt-1">Configure global branding, contact channels, social networks, and administrator credentials.</p>
+      </div>
+
+      <!-- 1. GLOBAL BRANDING & DETAILS -->
+      <form id="settings-branding-form" class="rounded-3xl bg-slate-900/60 border border-slate-800 p-6 sm:p-8 space-y-6 shadow-xl">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div>
+            <h3 class="text-base font-bold text-white">Branding & Contact Info</h3>
+            <p class="text-xs text-slate-400">Site titles, contact details, and footer notices across all pages.</p>
+          </div>
+          <button type="submit" id="save-branding-btn" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-md shadow-indigo-600/20 transition-all">
+            Save Settings
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="settings-site-name" class="block text-xs font-semibold text-slate-300 mb-1.5">Website / Brand Name *</label>
+            <input type="text" id="settings-site-name" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+          </div>
+
+          <div>
+            <label for="settings-tagline" class="block text-xs font-semibold text-slate-300 mb-1.5">Professional Tagline</label>
+            <input type="text" id="settings-tagline" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="settings-contact-email" class="block text-xs font-semibold text-slate-300 mb-1.5">Public Contact Email</label>
+            <input type="email" id="settings-contact-email" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+          </div>
+
+          <div>
+            <label for="settings-contact-phone" class="block text-xs font-semibold text-slate-300 mb-1.5">Contact Phone</label>
+            <input type="text" id="settings-contact-phone" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+          </div>
+
+          <div>
+            <label for="settings-address" class="block text-xs font-semibold text-slate-300 mb-1.5">Location / Address</label>
+            <input type="text" id="settings-address" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+          </div>
+        </div>
+
+        <!-- Social Media Profiles -->
+        <div class="pt-2 space-y-3">
+          <span class="text-[11px] font-mono uppercase text-slate-400 font-semibold">Social Media Channels</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="settings-social-github" class="block text-[11px] text-slate-400 mb-1">GitHub URL</label>
+              <input type="url" id="settings-social-github" placeholder="https://github.com/..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white">
+            </div>
+
+            <div>
+              <label for="settings-social-linkedin" class="block text-[11px] text-slate-400 mb-1">LinkedIn URL</label>
+              <input type="url" id="settings-social-linkedin" placeholder="https://linkedin.com/in/..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white">
+            </div>
+
+            <div>
+              <label for="settings-social-twitter" class="block text-[11px] text-slate-400 mb-1">X / Twitter URL</label>
+              <input type="url" id="settings-social-twitter" placeholder="https://x.com/..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white">
+            </div>
+
+            <div>
+              <label for="settings-social-whatsapp" class="block text-[11px] text-slate-400 mb-1">WhatsApp Direct Link</label>
+              <input type="text" id="settings-social-whatsapp" placeholder="https://wa.me/..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white">
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Text & Copyright -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+          <div>
+            <label for="settings-footer-text" class="block text-xs font-semibold text-slate-300 mb-1.5">Footer Description</label>
+            <textarea id="settings-footer-text" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-slate-300 focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+
+          <div>
+            <label for="settings-copyright" class="block text-xs font-semibold text-slate-300 mb-1.5">Copyright Statement</label>
+            <textarea id="settings-copyright" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-slate-300 focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+        </div>
+      </form>
+
+      <!-- 2. ADMIN PROFILE & PASSWORD SECURITY -->
+      <form id="settings-profile-form" class="rounded-3xl bg-slate-900/60 border border-slate-800 p-6 sm:p-8 space-y-6 shadow-xl">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div>
+            <h3 class="text-base font-bold text-white">Administrator Security & Password</h3>
+            <p class="text-xs text-slate-400">Update your account name, login email, or change your secure password.</p>
+          </div>
+          <button type="submit" id="save-profile-btn" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-md shadow-indigo-600/20 transition-all">
+            Update Profile
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="admin-profile-name" class="block text-xs font-semibold text-slate-300 mb-1.5">Administrator Name</label>
+            <input type="text" id="admin-profile-name" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+          </div>
+
+          <div>
+            <label for="admin-profile-email" class="block text-xs font-semibold text-slate-300 mb-1.5">Login Email</label>
+            <input type="email" id="admin-profile-email" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-4">
+          <span class="text-[11px] font-mono uppercase text-slate-400 font-semibold">Change Password (Leave blank to keep current)</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="admin-current-password" class="block text-[11px] text-slate-400 mb-1">Current Password</label>
+              <input type="password" id="admin-current-password" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white">
+            </div>
+
+            <div>
+              <label for="admin-new-password" class="block text-[11px] text-slate-400 mb-1">New Password (min 8 characters)</label>
+              <input type="password" id="admin-new-password" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white">
+            </div>
+          </div>
+        </div>
+      </form>
+
+    </div>
+
+  </div>
+
+  <script src="/admin/js/admin-api.js"></script>
+  <script src="/admin/js/admin-layout.js"></script>
+  <script src="/admin/js/settings.js"></script>
+</body>
+</html>

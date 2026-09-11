@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <title>Homepage CMS Editor | Admin Console</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-indigo-500 selection:text-white">
+
+  <div id="admin-shell">
+    
+    <div class="space-y-8 max-w-4xl">
+      
+      <!-- Top Title Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-extrabold text-white tracking-tight">Homepage Content Management</h1>
+          <p class="text-xs text-slate-400 mt-1">Modify headlines, hero visuals, about section, and calls-to-action without touching code.</p>
+        </div>
+
+        <button id="save-homepage-top-btn" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-xs text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-600/20 transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          <span>Save Changes</span>
+        </button>
+      </div>
+
+      <form id="homepage-cms-form" class="space-y-8">
+
+        <!-- 1. HERO SECTION CMS -->
+        <div class="rounded-3xl bg-slate-900/60 border border-slate-800 p-6 sm:p-8 space-y-5 shadow-xl">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
+            <div class="w-8 h-8 rounded-lg bg-indigo-950 border border-indigo-700/50 flex items-center justify-center text-indigo-400 text-xs font-bold font-mono">
+              01
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white">Hero Header Section</h3>
+              <p class="text-xs text-slate-400">Primary headline, introduction, and calls to action.</p>
+            </div>
+          </div>
+
+          <div>
+            <label for="cms-hero-badge" class="block text-xs font-semibold text-slate-300 mb-1.5">Hero Pill Badge</label>
+            <input type="text" id="cms-hero-badge" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+          </div>
+
+          <div>
+            <label for="cms-hero-title" class="block text-xs font-semibold text-slate-300 mb-1.5">Hero Headline Title *</label>
+            <textarea id="cms-hero-title" rows="2" required class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white font-medium focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+
+          <div>
+            <label for="cms-hero-desc" class="block text-xs font-semibold text-slate-300 mb-1.5">Hero Description Paragraph *</label>
+            <textarea id="cms-hero-desc" rows="3" required class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-slate-300 leading-relaxed focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+
+          <!-- Hero Image -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Hero Banner Image</label>
+            <div class="flex items-center gap-2">
+              <input type="text" id="cms-hero-image" placeholder="Image URL or upload below..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+              <label for="hero-image-upload-file" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-700 cursor-pointer whitespace-nowrap">
+                Upload Image
+              </label>
+              <input type="file" id="hero-image-upload-file" accept="image/*" class="hidden">
+            </div>
+          </div>
+
+          <!-- CTAs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+              <span class="text-[11px] font-mono text-indigo-400 font-bold uppercase">Primary Button</span>
+              <div>
+                <label for="cms-hero-primary-text" class="block text-[11px] text-slate-400 mb-1">Button Label</label>
+                <input type="text" id="cms-hero-primary-text" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white">
+              </div>
+              <div>
+                <label for="cms-hero-primary-url" class="block text-[11px] text-slate-400 mb-1">Target URL</label>
+                <input type="text" id="cms-hero-primary-url" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white font-mono">
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+              <span class="text-[11px] font-mono text-slate-400 font-bold uppercase">Secondary Button</span>
+              <div>
+                <label for="cms-hero-secondary-text" class="block text-[11px] text-slate-400 mb-1">Button Label</label>
+                <input type="text" id="cms-hero-secondary-text" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white">
+              </div>
+              <div>
+                <label for="cms-hero-secondary-url" class="block text-[11px] text-slate-400 mb-1">Target URL</label>
+                <input type="text" id="cms-hero-secondary-url" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white font-mono">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. ABOUT SECTION CMS -->
+        <div class="rounded-3xl bg-slate-900/60 border border-slate-800 p-6 sm:p-8 space-y-5 shadow-xl">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
+            <div class="w-8 h-8 rounded-lg bg-indigo-950 border border-indigo-700/50 flex items-center justify-center text-indigo-400 text-xs font-bold font-mono">
+              02
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white">About & Statistics Section</h3>
+              <p class="text-xs text-slate-400">Personal biography, team credentials, and achievement metrics.</p>
+            </div>
+          </div>
+
+          <div>
+            <label for="cms-about-title" class="block text-xs font-semibold text-slate-300 mb-1.5">About Section Headline *</label>
+            <input type="text" id="cms-about-title" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+          </div>
+
+          <div>
+            <label for="cms-about-desc" class="block text-xs font-semibold text-slate-300 mb-1.5">Biography Narrative</label>
+            <textarea id="cms-about-desc" rows="4" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-slate-300 leading-relaxed focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+
+          <!-- About Image -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">About Section Image</label>
+            <div class="flex items-center gap-2">
+              <input type="text" id="cms-about-image" placeholder="Image URL..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+              <label for="about-image-upload-file" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-700 cursor-pointer whitespace-nowrap">
+                Upload Image
+              </label>
+              <input type="file" id="about-image-upload-file" accept="image/*" class="hidden">
+            </div>
+          </div>
+
+          <!-- Highlight Metric Stats -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+            <div>
+              <label for="cms-stat-years" class="block text-xs font-semibold text-slate-300 mb-1">Years Experience</label>
+              <input type="text" id="cms-stat-years" placeholder="e.g. 8+" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white">
+            </div>
+
+            <div>
+              <label for="cms-stat-projects" class="block text-xs font-semibold text-slate-300 mb-1">Projects Completed</label>
+              <input type="text" id="cms-stat-projects" placeholder="e.g. 120+" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white">
+            </div>
+
+            <div>
+              <label for="cms-stat-clients" class="block text-xs font-semibold text-slate-300 mb-1">Client Satisfaction</label>
+              <input type="text" id="cms-stat-clients" placeholder="e.g. 98%" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white">
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. SECTION TITLES & CONTACT CTA CMS -->
+        <div class="rounded-3xl bg-slate-900/60 border border-slate-800 p-6 sm:p-8 space-y-5 shadow-xl">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
+            <div class="w-8 h-8 rounded-lg bg-indigo-950 border border-indigo-700/50 flex items-center justify-center text-indigo-400 text-xs font-bold font-mono">
+              03
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white">Section Headings & Contact CTA Banner</h3>
+              <p class="text-xs text-slate-400">Headings for Services and Blog blocks, plus bottom contact banner.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="cms-services-title" class="block text-xs font-semibold text-slate-300 mb-1">Services Title</label>
+              <input type="text" id="cms-services-title" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white">
+            </div>
+            <div>
+              <label for="cms-services-subtitle" class="block text-xs font-semibold text-slate-300 mb-1">Services Subtitle</label>
+              <input type="text" id="cms-services-subtitle" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="cms-blog-title" class="block text-xs font-semibold text-slate-300 mb-1">Blog Section Title</label>
+              <input type="text" id="cms-blog-title" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white">
+            </div>
+            <div>
+              <label for="cms-blog-subtitle" class="block text-xs font-semibold text-slate-300 mb-1">Blog Section Subtitle</label>
+              <input type="text" id="cms-blog-subtitle" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white">
+            </div>
+          </div>
+
+          <!-- Bottom Contact Banner CTA -->
+          <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3 pt-4">
+            <span class="text-[11px] font-mono text-indigo-400 font-bold uppercase">Bottom Contact CTA Banner</span>
+            <div>
+              <label for="cms-contact-cta-title" class="block text-[11px] text-slate-400 mb-1">Banner Headline</label>
+              <input type="text" id="cms-contact-cta-title" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white">
+            </div>
+            <div>
+              <label for="cms-contact-cta-desc" class="block text-[11px] text-slate-400 mb-1">Banner Subtitle</label>
+              <textarea id="cms-contact-cta-desc" rows="2" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white"></textarea>
+            </div>
+            <div>
+              <label for="cms-contact-cta-btn" class="block text-[11px] text-slate-400 mb-1">Button Label</label>
+              <input type="text" id="cms-contact-cta-btn" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white">
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-4 pt-4">
+          <button type="submit" id="save-homepage-bottom-btn" class="px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-indigo-600 hover:bg-indigo-500 shadow-xl shadow-indigo-600/30 transition-all flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <span>Save All Homepage Content</span>
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+  <script src="/admin/js/admin-api.js"></script>
+  <script src="/admin/js/admin-layout.js"></script>
+  <script src="/admin/js/homepage.js"></script>
+</body>
+</html>

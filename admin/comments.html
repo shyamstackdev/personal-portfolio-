@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <title>Comment Moderation | Admin Console</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-indigo-500 selection:text-white">
+
+  <div id="admin-shell">
+    
+    <div class="space-y-6">
+      
+      <!-- Top Title Bar -->
+      <div>
+        <h1 class="text-2xl font-extrabold text-white tracking-tight">Comment Moderation</h1>
+        <p class="text-xs text-slate-400 mt-1">Review community feedback, approve pending submissions, and manage spam protection.</p>
+      </div>
+
+      <!-- Filter Tabs and Search Bar -->
+      <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
+        
+        <!-- Status Filter Tabs with Counts -->
+        <div class="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
+          <button data-status="" class="comment-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white whitespace-nowrap transition-colors flex items-center gap-1.5">
+            <span>All</span>
+            <span id="tab-count-all" class="text-[10px] px-1.5 py-0.2 bg-indigo-900/60 rounded-full">0</span>
+          </button>
+          <button data-status="pending" class="comment-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white whitespace-nowrap transition-colors flex items-center gap-1.5">
+            <span>Pending</span>
+            <span id="tab-count-pending" class="text-[10px] px-1.5 py-0.2 bg-amber-500/20 text-amber-300 rounded-full">0</span>
+          </button>
+          <button data-status="approved" class="comment-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white whitespace-nowrap transition-colors flex items-center gap-1.5">
+            <span>Approved</span>
+            <span id="tab-count-approved" class="text-[10px] px-1.5 py-0.2 bg-emerald-500/20 text-emerald-300 rounded-full">0</span>
+          </button>
+          <button data-status="rejected" class="comment-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white whitespace-nowrap transition-colors flex items-center gap-1.5">
+            <span>Rejected</span>
+            <span id="tab-count-rejected" class="text-[10px] px-1.5 py-0.2 bg-rose-500/20 text-rose-300 rounded-full">0</span>
+          </button>
+          <button data-status="spam" class="comment-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white whitespace-nowrap transition-colors flex items-center gap-1.5">
+            <span>Spam</span>
+            <span id="tab-count-spam" class="text-[10px] px-1.5 py-0.2 bg-rose-900/40 text-rose-400 rounded-full">0</span>
+          </button>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative w-full md:w-72">
+          <input 
+            type="text" 
+            id="admin-comment-search" 
+            placeholder="Search by author, email, text..."
+            class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-4 py-2 pl-9 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+          >
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+
+      </div>
+
+      <!-- Bulk Actions Bar (Shown when items selected) -->
+      <div id="bulk-actions-bar" class="hidden p-3 rounded-2xl bg-indigo-950/80 border border-indigo-700/50 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2 text-indigo-200 font-semibold pl-2">
+          <span id="selected-count-label">0</span> items selected
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="bulk-approve-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors">
+            Bulk Approve
+          </button>
+          <button id="bulk-reject-btn" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold transition-colors">
+            Bulk Reject
+          </button>
+          <button id="bulk-delete-btn" class="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-semibold transition-colors">
+            Bulk Delete
+          </button>
+        </div>
+      </div>
+
+      <!-- Comments Table -->
+      <div class="rounded-3xl bg-slate-900/60 border border-slate-800 overflow-hidden shadow-xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="bg-slate-950/60 text-xs font-mono uppercase tracking-wider text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="px-6 py-4 w-12">
+                  <input type="checkbox" id="select-all-comments-cb" class="rounded text-indigo-600 focus:ring-0">
+                </th>
+                <th class="px-6 py-4">Commenter</th>
+                <th class="px-6 py-4">Comment Content</th>
+                <th class="px-6 py-4">Article</th>
+                <th class="px-6 py-4">Status</th>
+                <th class="px-6 py-4">Date</th>
+                <th class="px-6 py-4 text-right">Moderation</th>
+              </tr>
+            </thead>
+            <tbody id="admin-comments-tbody" class="divide-y divide-slate-800/60">
+              <!-- Loaded via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="admin-comments-pagination" class="p-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script src="/admin/js/admin-api.js"></script>
+  <script src="/admin/js/admin-layout.js"></script>
+  <script src="/admin/js/comments.js"></script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shyamholic </title>
+  <meta name="description" content="Ghanashyam budhathoki is a professional software and mobile app developer specializing in building high-performance web applications and scalable architectures. With expertise in Node.js, PostgreSQL, and modern web standards, he delivers elegant and reliable solutions for businesses of all sizes.">
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              200: '#C7D2FE',
+              300: '#A5B4FC',
+              400: '#818CF8',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA',
+              800: '#3730A3',
+              900: '#312E81',
+              950: '#1E1B4B',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Global Styles -->
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+  <!-- Header Mount -->
+  <div id="site-header"></div>
+
+  <main class="flex-grow">
+    
+    <!-- 1. HERO SECTION -->
+    <section class="relative pt-12 pb-24 lg:pt-20 lg:pb-32 overflow-hidden border-b border-slate-800/60">
+      <!-- Background Ambient Glow -->
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-tr from-indigo-600/15 via-blue-600/10 to-transparent blur-3xl pointer-events-none -z-10"></div>
+      
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+          
+          <!-- Hero Text -->
+          <div class="lg:col-span-7 space-y-6">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-950/80 border border-indigo-700/40 text-indigo-300 text-xs font-semibold tracking-wide">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span id="hero-badge">Available for new projects</span>
+            </div>
+
+            <h1 id="hero-title" class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
+              Building High-Performance Web Applications & Scalable Architectures
+            </h1>
+
+            <p id="hero-description" class="text-lg text-slate-400 max-w-2xl leading-relaxed">
+              Full-stack software engineering with a focus on speed, elegant design, and rock-solid reliability. Powered by Node.js, PostgreSQL, and clean modern web standards.
+            </p>
+
+            <!-- CTA Buttons -->
+            <div class="flex flex-wrap items-center gap-4 pt-4">
+              <a id="hero-primary-cta" href="/services.html" class="inline-flex items-center justify-center px-7 py-3.5 rounded-xl font-semibold text-white bg-gradient-to-r from-indigo-600 via-indigo-500 to-indigo-600 hover:opacity-95 shadow-xl shadow-indigo-600/25 transition-all">
+                <span>Explore Services</span>
+                <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+              </a>
+
+              <a id="hero-secondary-cta" href="/contact.html" class="inline-flex items-center justify-center px-7 py-3.5 rounded-xl font-semibold text-slate-300 bg-slate-900/80 hover:bg-slate-800 border border-slate-800 hover:text-white transition-all">
+                <span>Get in Touch</span>
+              </a>
+            </div>
+
+            <!-- Trust Indicators / Micro Stats -->
+            <div class="pt-8 border-t border-slate-800/80 grid grid-cols-3 gap-4">
+              <div>
+                <span id="stat-experience" class="block text-2xl lg:text-3xl font-bold text-white tracking-tight">8+</span>
+                <span class="text-xs text-slate-400 font-medium">Years Experience</span>
+              </div>
+              <div>
+                <span id="stat-projects" class="block text-2xl lg:text-3xl font-bold text-white tracking-tight">120+</span>
+                <span class="text-xs text-slate-400 font-medium">Projects Delivered</span>
+              </div>
+              <div>
+                <span id="stat-clients" class="block text-2xl lg:text-3xl font-bold text-white tracking-tight">98%</span>
+                <span class="text-xs text-slate-400 font-medium">Client Retention</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Hero Image Banner -->
+          <div class="lg:col-span-5 relative">
+            <div class="relative mx-auto max-w-md lg:max-w-none">
+              <div class="absolute -inset-1.5 bg-gradient-to-r from-indigo-500 to-blue-600 rounded-3xl blur-xl opacity-30 group-hover:opacity-100 transition duration-1000"></div>
+              <div class="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-900 shadow-2xl">
+                <img id="hero-image" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=800&q=80" alt="Alex Morgan" class="w-full h-96 lg:h-[460px] object-cover object-center transform hover:scale-105 transition-transform duration-700">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
+                <div class="absolute bottom-6 left-6 right-6 p-4 rounded-xl glass-panel border border-white/10">
+                  <p class="text-xs font-mono text-indigo-400 font-semibold uppercase tracking-wider">Lead Architect & Engineer</p>
+                  <p class="text-sm font-medium text-slate-200 mt-1">Transforming complex technical domains into intuitive digital software.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SERVICES SECTION -->
+    <section class="py-24 bg-slate-950/60 border-b border-slate-800/60">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+          <div>
+            <span class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">What I Do</span>
+            <h2 id="services-title" class="text-3xl sm:text-4xl font-extrabold text-white mt-2 tracking-tight">
+              Specialized Engineering Services
+            </h2>
+            <p id="services-subtitle" class="text-base text-slate-400 mt-2 max-w-xl">
+              End-to-end digital capabilities designed to scale your business.
+            </p>
+          </div>
+          <a href="/services.html" class="inline-flex items-center text-sm font-semibold text-indigo-400 hover:text-indigo-300">
+            <span>View All Services</span>
+            <svg class="w-4 h-4 ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Dynamic Services Grid -->
+        <div id="services-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <!-- Populated by JavaScript -->
+          <div class="p-8 rounded-2xl bg-slate-900/50 border border-slate-800 animate-pulse h-64"></div>
+          <div class="p-8 rounded-2xl bg-slate-900/50 border border-slate-800 animate-pulse h-64"></div>
+          <div class="p-8 rounded-2xl bg-slate-900/50 border border-slate-800 animate-pulse h-64"></div>
+          <div class="p-8 rounded-2xl bg-slate-900/50 border border-slate-800 animate-pulse h-64"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 3. ABOUT SECTION -->
+    <section class="py-24 border-b border-slate-800/60 relative">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          
+          <div class="lg:col-span-5 order-2 lg:order-1">
+            <div class="relative rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
+              <img id="about-image" src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80" alt="Team Architecture" class="w-full h-[420px] object-cover">
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 order-1 lg:order-2 space-y-6">
+            <span class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">About Me</span>
+            <h2 id="about-title" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-snug">
+              Crafting exceptional digital products with over 8 years of engineering mastery
+            </h2>
+            <div id="about-description" class="text-slate-400 text-base sm:text-lg leading-relaxed space-y-4">
+              <p>With extensive experience leading development initiatives, I engineer scalable cloud architectures and full-stack software products that endure high write loads and traffic spikes.</p>
+            </div>
+            <div class="pt-4">
+              <a href="/contact.html" class="inline-flex items-center justify-center px-6 py-3 rounded-xl font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-600/20 transition-all text-sm">
+                Discuss a Project
+              </a>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FEATURED BLOGS -->
+    <section class="py-24 bg-slate-950/60 border-b border-slate-800/60">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+          <div>
+            <span class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">Knowledge & Insights</span>
+            <h2 id="blog-section-title" class="text-3xl sm:text-4xl font-extrabold text-white mt-2 tracking-tight">
+              Latest Technical Insights
+            </h2>
+            <p id="blog-section-subtitle" class="text-base text-slate-400 mt-2 max-w-xl">
+              Articles, case studies, and engineering tutorials on modern web stacks.
+            </p>
+          </div>
+          <a href="/blog.html" class="inline-flex items-center text-sm font-semibold text-indigo-400 hover:text-indigo-300">
+            <span>Browse All Blogs</span>
+            <svg class="w-4 h-4 ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Dynamic Blogs Grid -->
+        <div id="featured-blogs-grid" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <!-- Populated by JavaScript -->
+          <div class="rounded-2xl bg-slate-900/50 border border-slate-800 animate-pulse h-96"></div>
+          <div class="rounded-2xl bg-slate-900/50 border border-slate-800 animate-pulse h-96"></div>
+          <div class="rounded-2xl bg-slate-900/50 border border-slate-800 animate-pulse h-96"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 5. CONTACT CTA -->
+    <section class="py-20 relative overflow-hidden">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="relative rounded-3xl overflow-hidden glass-panel border border-indigo-500/20 p-8 sm:p-14 text-center">
+          <div class="absolute -top-24 -right-24 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+          <div class="relative z-10 max-w-2xl mx-auto space-y-6">
+            <h2 id="contact-cta-title" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Have a project in mind? Let us build something extraordinary.
+            </h2>
+            <p id="contact-cta-description" class="text-slate-400 text-base leading-relaxed">
+              Reach out today for a consultation or project quote. I respond within 24 hours.
+            </p>
+            <div class="pt-2">
+              <a id="contact-cta-btn" href="/contact.html" class="inline-flex items-center justify-center px-8 py-4 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-500 shadow-xl shadow-indigo-600/30 transition-all">
+                <span>Start a Conversation</span>
+                <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer Mount -->
+  <div id="site-footer"></div>
+
+  <!-- Scripts -->
+  <script src="/js/api.js"></script>
+  <script src="/js/components.js"></script>
+  <script src="/js/home.js"></script>
+</body>
+</html>

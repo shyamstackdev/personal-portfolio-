@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <title>Contact Messages | Admin Console</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-indigo-500 selection:text-white">
+
+  <div id="admin-shell">
+    
+    <div class="space-y-6">
+      
+      <!-- Top Title Bar -->
+      <div>
+        <h1 class="text-2xl font-extrabold text-white tracking-tight">Contact Messages Inbox</h1>
+        <p class="text-xs text-slate-400 mt-1">Review inquiries, partnership proposals, and direct messages sent from the public website.</p>
+      </div>
+
+      <!-- Filter Tabs and Search Bar -->
+      <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
+        
+        <!-- Filter Tabs -->
+        <div class="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
+          <button data-filter="all" class="message-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white whitespace-nowrap transition-colors flex items-center gap-1.5">
+            <span>All Messages</span>
+            <span id="tab-count-messages-all" class="text-[10px] px-1.5 py-0.2 bg-indigo-900/60 rounded-full">0</span>
+          </button>
+          <button data-filter="unread" class="message-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white whitespace-nowrap transition-colors flex items-center gap-1.5">
+            <span>Unread</span>
+            <span id="tab-count-messages-unread" class="text-[10px] px-1.5 py-0.2 bg-emerald-500/20 text-emerald-300 rounded-full">0</span>
+          </button>
+          <button data-filter="read" class="message-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white whitespace-nowrap transition-colors flex items-center gap-1.5">
+            <span>Read</span>
+            <span id="tab-count-messages-read" class="text-[10px] px-1.5 py-0.2 bg-slate-700 text-slate-300 rounded-full">0</span>
+          </button>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative w-full md:w-72">
+          <input 
+            type="text" 
+            id="admin-messages-search" 
+            placeholder="Search by sender, email, subject..."
+            class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-4 py-2 pl-9 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+          >
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+
+      </div>
+
+      <!-- Messages Table -->
+      <div class="rounded-3xl bg-slate-900/60 border border-slate-800 overflow-hidden shadow-xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="bg-slate-950/60 text-xs font-mono uppercase tracking-wider text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="px-6 py-4">Sender</th>
+                <th class="px-6 py-4">Subject & Excerpt</th>
+                <th class="px-6 py-4">Phone</th>
+                <th class="px-6 py-4">Status</th>
+                <th class="px-6 py-4">Date</th>
+                <th class="px-6 py-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-messages-tbody" class="divide-y divide-slate-800/60">
+              <!-- Loaded via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="admin-messages-pagination" class="p-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Message Preview Modal -->
+  <div id="message-detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-6 modal-content my-8 shadow-2xl">
+      
+      <div class="flex items-start justify-between pb-4 border-b border-slate-800">
+        <div>
+          <span id="modal-msg-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-700/40 uppercase">Inquiry</span>
+          <h2 id="modal-msg-subject" class="text-lg font-bold text-white mt-1">Message Subject</h2>
+          <p id="modal-msg-date" class="text-xs font-mono text-slate-400">Date</p>
+        </div>
+        <button id="close-msg-modal-btn" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Sender Info Card -->
+      <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400 font-semibold">From:</span>
+          <span id="modal-msg-name" class="font-bold text-white text-sm">Sender Name</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400 font-semibold">Email:</span>
+          <a id="modal-msg-email" href="#" class="text-indigo-400 hover:underline">email@example.com</a>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400 font-semibold">Phone:</span>
+          <span id="modal-msg-phone" class="text-slate-300 font-mono">—</span>
+        </div>
+      </div>
+
+      <!-- Message Text -->
+      <div class="space-y-2">
+        <h4 class="text-xs font-mono uppercase tracking-wider text-slate-400 font-semibold">Message Body</h4>
+        <div id="modal-msg-body" class="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-sm text-slate-200 leading-relaxed whitespace-pre-wrap">
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+        <button id="modal-delete-msg-btn" class="px-4 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 transition-colors">
+          Delete Message
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button id="modal-toggle-read-btn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 transition-colors">
+            Mark as Unread
+          </button>
+          <a id="modal-reply-btn" href="#" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            <span>Reply via Email</span>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/admin/js/admin-api.js"></script>
+  <script src="/admin/js/admin-layout.js"></script>
+  <script src="/admin/js/messages.js"></script>
+</body>
+</html>
