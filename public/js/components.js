@@ -74,7 +74,6 @@ function renderHeader() {
         <a href="/blog.html" class="block px-4 py-2.5 rounded-lg text-base font-medium ${isBlog ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-900'}">Blog</a>
         <a href="/contact.html" class="block px-4 py-2.5 rounded-lg text-base font-medium ${isContact ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-900'}">Contact</a>
         <div class="pt-4 border-t border-slate-800 flex items-center justify-between">
-          <a href="/admin/index.html" class="text-xs text-slate-400 hover:text-white">Admin CMS</a>
           <a href="/contact.html" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold">Let's Talk</a>
         </div>
       </div>
@@ -160,7 +159,6 @@ async function loadAndRenderFooter() {
               <li><a href="/services.html" class="hover:text-indigo-400 transition-colors">Engineering Services</a></li>
               <li><a href="/blog.html" class="hover:text-indigo-400 transition-colors">Technical Articles</a></li>
               <li><a href="/contact.html" class="hover:text-indigo-400 transition-colors">Contact & Inquiries</a></li>
-              <li><a href="/admin/index.html" class="hover:text-indigo-400 transition-colors">Admin Dashboard</a></li>
             </ul>
           </div>
 
@@ -188,14 +186,6 @@ async function loadAndRenderFooter() {
         <!-- Copyright Bar -->
         <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <p>${escapeHtml(settings.copyright_text)}</p>
-          <div class="flex items-center gap-4">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              All Systems Operational
-            </span>
-            <a href="/admin/index.html" class="hover:text-slate-400 transition-colors">CMS Admin</a>
-          </div>
-        </div>
 
       </div>
     </footer>
