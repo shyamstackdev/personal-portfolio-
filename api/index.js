@@ -3,6 +3,7 @@ const db = require('../config/database');
 const ensureFeaturedProjectCaseStudies = require('../database/projectCaseStudies');
 const ensureAiSchema = require('../database/aiSchema');
 const ensureChatSchema = require('../database/chatSchema');
+const ensureLegalSchema = require('../database/legalSchema');
 
 let initialization;
 
@@ -13,7 +14,9 @@ async function initialize() {
       console.log(`Database initialized using engine: [${dbType.toUpperCase()}]`);
       await ensureAiSchema();
       await ensureChatSchema();
+      await ensureLegalSchema();
       await ensureFeaturedProjectCaseStudies();
+
 
       const userCheck = await db.query('SELECT COUNT(*) as count FROM users');
       if (parseInt(userCheck.rows[0].count, 10) === 0) {

@@ -36,6 +36,8 @@ function renderAdminShell() {
   const isSettings = currentPath.includes('settings.html');
   const isAi = currentPath.includes('ai.html');
   const isUsers = currentPath.includes('users.html');
+  const isLegal = currentPath.includes('legal.html');
+
 
   let adminUser = { name: 'Ghanashyam Budhathoki', email: 'admin@portfolio.com' };
   try {
@@ -141,6 +143,13 @@ function renderAdminShell() {
               <div class="flex items-center gap-3">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                 <span>Users &amp; AI Chats</span>
+              </div>
+            </a>
+
+            <a href="/admin/legal.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isLegal ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
+              <div class="flex items-center gap-3">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span>Privacy &amp; Terms</span>
               </div>
             </a>
 

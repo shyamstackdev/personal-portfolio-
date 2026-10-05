@@ -280,12 +280,16 @@ async function sendMessage(req, res, next) {
       model = result.model || model;
       sources = result.sources || [];
     } catch (aiErr) {
+      console.error('Conversation AI generation error:', aiErr?.message || aiErr);
       // If AI fails, still save error placeholder and return useful error
       await db.query(
         'UPDATE ai_conversations SET last_message_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $1',
         [convId]
       );
-      return sendError(res, 502, 'The AI assistant could not generate a response. Please try again.');
+      const errorMsg = aiErr?.message && !aiErr.message.includes('HTTP')
+        ? `The AI assistant encountered an issue: ${aiErr.message}`
+        : 'The AI assistant could not generate a response. Please try again.';
+      return sendError(res, 502, errorMsg);
     }
 
     // Save AI response

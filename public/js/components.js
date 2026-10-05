@@ -241,6 +241,8 @@ async function loadAndRenderFooter() {
                   <li><a href="/testimonials.html" class="hover:text-indigo-400 transition-colors">Testimonials</a></li>
                   <li><a href="/articles" class="hover:text-indigo-400 transition-colors">Technical Articles</a></li>
               <li><a href="/contact.html" class="hover:text-indigo-400 transition-colors">Contact & Inquiries</a></li>
+              <li><a href="/privacy" class="hover:text-indigo-400 transition-colors">Privacy Policy</a></li>
+              <li><a href="/terms" class="hover:text-indigo-400 transition-colors">Terms of Usage</a></li>
             </ul>
           </div>
 
@@ -268,7 +270,11 @@ async function loadAndRenderFooter() {
         <!-- Copyright Bar -->
         <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <p>${escapeHtml(settings.copyright_text)}</p>
-
+          <div class="flex items-center gap-6 text-slate-400">
+            <a href="/privacy" class="hover:text-indigo-400 transition-colors">Privacy Policy</a>
+            <a href="/terms" class="hover:text-indigo-400 transition-colors">Terms of Usage</a>
+          </div>
+        </div>
       </div>
     </footer>
   `;

@@ -14,6 +14,7 @@ const albumController = require('../controllers/albumController');
 const analyticsController = require('../controllers/analyticsController');
 const aiAssistantController = require('../controllers/aiAssistantController');
 const adminUserController = require('../controllers/adminUserController');
+const legalController = require('../controllers/legalController');
 
 // All routes in adminRouter require admin authentication
 router.use(authenticateAdmin);
@@ -94,4 +95,10 @@ router.delete('/messages/:id', contactController.deleteMessage);
 router.put('/settings', settingsController.updateSettings);
 router.put('/homepage', settingsController.updateHomepageContent);
 
+// Legal Pages (Privacy Policy, Terms of Usage)
+router.get('/legal', legalController.listLegalPages);
+router.get('/legal/:slug', legalController.getLegalPageAdmin);
+router.put('/legal/:slug', legalController.updateLegalPage);
+
 module.exports = router;
+

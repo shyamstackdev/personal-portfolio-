@@ -27,8 +27,11 @@ const analyticsRoutes = require('./routes/analyticsRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const userAuthRoutes = require('./routes/userAuthRoutes');
 const conversationRoutes = require('./routes/conversationRoutes');
+const legalRoutes = require('./routes/legalRoutes');
 const ensureAiSchema = require('./database/aiSchema');
 const ensureChatSchema = require('./database/chatSchema');
+const ensureLegalSchema = require('./database/legalSchema');
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -63,6 +66,23 @@ app.get('/auth', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'auth.html'));
 });
 
+app.get('/privacy', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'privacy.html'));
+});
+
+app.get('/privacy-policy', (req, res) => {
+  res.redirect(301, '/privacy');
+});
+
+app.get('/terms', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'terms.html'));
+});
+
+app.get('/terms-of-use', (req, res) => {
+  res.redirect(301, '/terms');
+});
+
+
 app.get('/blog.html', (req, res) => {
   res.redirect(301, '/articles');
 });
@@ -90,7 +110,7 @@ app.get('/sitemap.xml', async (req, res, next) => {
     );
     const pages = [
       '/', '/about.html', '/services.html', '/projects.html', '/testimonials.html',
-      '/album.html', '/articles', '/contact.html',
+      '/album.html', '/articles', '/contact.html', '/chat', '/privacy', '/terms',
       ...result.rows.map(blog => `/articles/${encodeURIComponent(blog.slug)}`)
     ];
     const urls = pages.map(page => (
@@ -404,6 +424,7 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/services', serviceRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/legal', legalRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin/dashboard', dashboardRoutes);
 app.use('/api/upload', uploadRoutes);
@@ -436,7 +457,9 @@ async function startServer() {
     console.log(`🗄️ Database initialized using engine: [${dbType.toUpperCase()}]`);
     await ensureAiSchema();
     await ensureChatSchema();
+    await ensureLegalSchema();
     await ensureFeaturedProjectCaseStudies();
+
 
     // Auto-seed if database is empty
     const userCheck = await db.query('SELECT COUNT(*) as count FROM users');
