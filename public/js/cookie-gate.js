@@ -701,10 +701,10 @@
 
   // Display friendly welcome greeting for exactly 10 seconds
   function showWelcomeGreeting() {
+    // Guard: only show once per session
     if (sessionStorage.getItem(GREETING_SHOWN_KEY)) {
       return;
     }
-    sessionStorage.setItem(GREETING_SHOWN_KEY, 'true');
 
     // Remove any previous instance if exists
     const existing = document.getElementById('portfolioWelcomeGreeting');
@@ -715,6 +715,9 @@
     greeting.className = 'portfolio-welcome-greeting';
     greeting.setAttribute('role', 'status');
     greeting.setAttribute('aria-live', 'polite');
+
+    // Start invisible, animation will make it appear
+    greeting.style.opacity = '0';
 
     greeting.innerHTML = `
       <div class="welcome-greeting-inner">
@@ -727,7 +730,7 @@
             </button>
           </div>
           <p class="welcome-greeting-body">
-            Glad to have you here. Thanks for stopping by and taking a moment to explore. Feel free to look around, discover what’s available, and make yourself at home. I hope you enjoy the experience!
+            Glad to have you here. Thanks for stopping by and taking a moment to explore. Feel free to look around, discover what's available, and make yourself at home. I hope you enjoy the experience!
           </p>
         </div>
       </div>
@@ -737,6 +740,17 @@
     `;
 
     document.body.appendChild(greeting);
+
+    // Mark as shown AFTER appending so the guard is only set once it actually displayed
+    sessionStorage.setItem(GREETING_SHOWN_KEY, 'true');
+
+    // Force browser paint then trigger animation
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        greeting.style.opacity = '';
+        greeting.classList.add('greeting-visible');
+      });
+    });
 
     let isDismissed = false;
     let dismissTimer = null;
@@ -749,8 +763,9 @@
       if (removeTimer) clearTimeout(removeTimer);
 
       greeting.classList.add('greeting-dismissing');
+      greeting.classList.remove('greeting-visible');
       setTimeout(() => {
-        greeting.remove();
+        if (greeting.parentNode) greeting.remove();
       }, 450);
     }
 
@@ -759,15 +774,14 @@
       closeBtn.addEventListener('click', dismissGreeting);
     }
 
-    // Auto dismiss after exactly 10 seconds:
-    // fade-out begins at 9,550ms, element removed at 10,000ms.
+    // Auto dismiss: fade-out starts at 9,200ms, fully gone by 9,650ms
     dismissTimer = setTimeout(() => {
-      greeting.classList.add('greeting-dismissing');
-    }, 9550);
+      dismissGreeting();
+    }, 9200);
 
     removeTimer = setTimeout(() => {
-      greeting.remove();
-    }, 10000);
+      if (greeting.parentNode) greeting.remove();
+    }, 9700);
   }
 
   // Toast Notification
