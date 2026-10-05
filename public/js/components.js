@@ -595,10 +595,7 @@ function renderPortfolioAssistant(settings, social) {
   };
 
   launcher.addEventListener('click', () => {
-    panel.hidden = !panel.hidden;
-    launcher.setAttribute('aria-expanded', String(!panel.hidden));
-    launcher.setAttribute('aria-label', panel.hidden ? 'Open portfolio assistant' : 'Close portfolio assistant');
-    if (!panel.hidden) input.focus();
+    window.location.href = '/chat';
   });
   closeButton.addEventListener('click', () => {
     panel.hidden = true;

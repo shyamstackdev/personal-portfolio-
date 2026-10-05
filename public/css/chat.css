@@ -28,14 +28,21 @@ body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  height: 100%;
   height: 100dvh;
   overflow: hidden;
+}
+
+html {
+  height: 100%;
+  height: 100dvh;
 }
 
 /* App container */
 .chat-app-container {
   display: flex;
   width: 100vw;
+  height: 100%;
   height: 100dvh;
   position: relative;
   overflow: hidden;
@@ -725,28 +732,48 @@ body {
   opacity: 1;
 }
 
-/* Modal styles for Rename / Confirm Delete */
+/* Modal styles for Rename / Confirm Delete / Auth Prompt */
 .chat-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(4px);
-  display: flex;
+  /* Lighter overlay so chat UI is visible behind the modal on mobile */
+  background: rgba(2, 6, 23, 0.65);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: none !important;
   align-items: center;
   justify-content: center;
   z-index: 100;
   padding: 1rem;
+  /* Safe area support for notched phones */
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.chat-modal-backdrop.active {
+  display: flex !important;
+}
+
+.hidden {
+  display: none !important;
 }
 
 .chat-modal {
-  background: #0f172a;
-  border: 1px solid var(--border-subtle);
-  border-radius: 1rem;
-  max-width: 420px;
+  background: rgba(15, 23, 42, 0.97);
+  border: 1px solid rgba(71, 85, 105, 0.6);
+  border-radius: 1.25rem;
+  max-width: 440px;
   width: 100%;
-  padding: 1.5rem;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-  animation: fadeIn 0.2s ease-out;
+  padding: 1.75rem;
+  box-shadow:
+    0 25px 50px -12px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  animation: modalFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; transform: scale(0.94) translateY(12px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 /* Responsive adjustments */
@@ -756,8 +783,12 @@ body {
     top: 0;
     left: 0;
     bottom: 0;
+    height: 100%;
+    height: 100dvh;
     transform: translateX(-100%);
     box-shadow: 10px 0 30px rgba(0, 0, 0, 0.6);
+    /* Ensure sidebar is above backdrop */
+    z-index: 50;
   }
 
   .chat-sidebar.open {
@@ -773,7 +804,8 @@ body {
   }
 
   .chat-header-title {
-    max-width: 200px;
+    max-width: 180px;
+    font-size: 0.875rem;
   }
 
   .chat-messages {
@@ -782,5 +814,48 @@ body {
 
   .chat-composer-area {
     padding: 0.5rem 0.75rem 0.75rem 0.75rem;
+    /* Account for iOS home bar */
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  /* Modal is nicely positioned from bottom on mobile */
+  .chat-modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .chat-modal {
+    border-radius: 1.5rem 1.5rem 0 0;
+    max-width: 100%;
+    width: 100%;
+    padding: 1.5rem 1.25rem;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    animation: mobileModalSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes mobileModalSlideUp {
+    from { opacity: 0; transform: translateY(100%); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Tighter welcome state on mobile */
+  .chat-welcome-container {
+    padding: 1.5rem 0.75rem;
+  }
+
+  .welcome-icon-box {
+    width: 52px;
+    height: 52px;
+    font-size: 1.4rem;
+  }
+
+  /* Message bubbles narrower on phone */
+  .message-content-wrapper {
+    max-width: calc(100% - 44px);
+  }
+
+  .message-bubble {
+    font-size: 0.875rem;
+    padding: 0.75rem 0.9375rem;
   }
 }

@@ -1,195 +1,344 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign In / Sign Up | Ghanashyam Budhathoki</title>
-  <meta name="description" content="Sign in or create an account to access your personal AI assistant conversations.">
-  <meta name="robots" content="noindex, nofollow">
+  <title>Sign In / Register | Ghanashyam Budhathoki</title>
+  <meta name="description" content="Sign in or create your account to unlock persistent conversations with Ghanashyam's personal AI Assistant.">
   <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="/css/tailwind.css">
-  <link rel="stylesheet" href="/css/styles.css">
+
   <style>
-    :root { color-scheme: dark; }
-    body { background: #020617; color: #f1f5f9; font-family: 'Inter', system-ui, sans-serif; }
-    .auth-card {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(51, 65, 85, 0.5);
-      backdrop-filter: blur(20px);
+    :root {
+      color-scheme: dark;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     }
-    .auth-input {
+
+    body {
+      font-family: var(--font-sans);
+      background-color: #030712;
+      color: #f3f4f6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.06) 0%, transparent 45%);
+    }
+
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .input-field {
       width: 100%;
-      padding: 0.75rem 1rem;
-      background: rgba(30, 41, 59, 0.8);
-      border: 1px solid rgba(51, 65, 85, 0.6);
+      background: rgba(10, 15, 29, 0.85);
+      border: 1px solid rgba(75, 85, 99, 0.4);
+      color: #f9fafb;
+      font-size: 0.875rem;
       border-radius: 0.75rem;
-      color: #f1f5f9;
-      font-size: 0.9375rem;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      padding: 0.75rem 1rem 0.75rem 2.6rem;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       outline: none;
     }
-    .auth-input:focus {
+
+    .input-field:focus {
       border-color: #6366f1;
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+      background: rgba(15, 23, 42, 0.95);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
     }
-    .auth-input::placeholder { color: #64748b; }
-    .auth-btn {
+
+    .input-field::placeholder {
+      color: #64748b;
+    }
+
+    .action-btn {
       width: 100%;
-      padding: 0.8125rem 1rem;
+      padding: 0.8125rem 1.25rem;
       border-radius: 0.75rem;
       font-weight: 600;
       font-size: 0.9375rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       border: none;
       outline: none;
     }
-    .auth-btn-primary {
-      background: linear-gradient(135deg, #6366f1, #4f46e5);
-      color: white;
-      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+
+    .action-btn-primary {
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(99, 102, 241, 0.35);
     }
-    .auth-btn-primary:hover:not(:disabled) {
-      background: linear-gradient(135deg, #4f46e5, #4338ca);
-      box-shadow: 0 6px 25px rgba(99, 102, 241, 0.4);
+
+    .action-btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
       transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(99, 102, 241, 0.45);
     }
-    .auth-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-    .auth-error {
-      padding: 0.75rem 1rem;
-      background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      border-radius: 0.75rem;
-      color: #fca5a5;
-      font-size: 0.875rem;
+
+    .action-btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
     }
-    .auth-success {
-      padding: 0.75rem 1rem;
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      border-radius: 0.75rem;
-      color: #6ee7b7;
-      font-size: 0.875rem;
-    }
-    .tab-btn {
+
+    .pill-tab {
       flex: 1;
-      padding: 0.625rem;
-      text-align: center;
-      font-size: 0.875rem;
+      padding: 0.55rem;
+      font-size: 0.8125rem;
       font-weight: 600;
       border-radius: 0.625rem;
       cursor: pointer;
-      transition: all 0.15s;
-      border: none;
-    }
-    .tab-btn.active {
-      background: rgba(99, 102, 241, 0.2);
-      color: #a5b4fc;
-      border: 1px solid rgba(99, 102, 241, 0.3);
-    }
-    .tab-btn:not(.active) {
-      color: #64748b;
+      text-align: center;
+      transition: all 0.18s ease;
+      color: #94a3b8;
+      border: 1px solid transparent;
       background: transparent;
     }
-    .tab-btn:not(.active):hover { color: #94a3b8; }
-  </style>
-</head>
-<body class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
 
-  <!-- Background glow -->
-  <div class="absolute inset-0 overflow-hidden pointer-events-none">
-    <div class="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl"></div>
-    <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-blue-600/15 rounded-full blur-3xl"></div>
-  </div>
-
-  <div class="relative w-full max-w-md">
-
-    <!-- Logo / Brand -->
-    <div class="text-center mb-8">
-      <a href="/" class="inline-flex items-center gap-3 group">
-        <div class="w-12 h-12 rounded-2xl overflow-hidden shadow-xl shadow-indigo-500/25">
-          <img src="/favicon.jpg" alt="Logo" class="w-full h-full object-cover">
-        </div>
-        <div class="text-left">
-          <div class="font-bold text-white text-lg">AI Assistant</div>
-          <div class="text-xs text-slate-400">Ghanashyam Budhathoki</div>
-        </div>
-      </a>
-    </div>
-
-    <!-- Auth Card -->
-    <div class="auth-card rounded-3xl p-8 shadow-2xl">
-
-      <!-- Tab switcher -->
-      <div class="flex gap-1 p-1 bg-slate-900/60 rounded-xl mb-6">
-        <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Sign In</button>
-        <button class="tab-btn" id="tab-register" onclick="switchTab('register')">Create Account</button>
-      </div>
-
-      <!-- Feedback -->
-      <div id="auth-feedback" class="hidden mb-4"></div>
-
-      <!-- LOGIN FORM -->
-      <form id="login-form" onsubmit="handleLogin(event)">
-        <div class="space-y-4">
-          <div>
-            <label for="login-email" class="block text-sm font-medium text-slate-300 mb-1.5">Email address</label>
-            <input id="login-email" type="email" class="auth-input" placeholder="you@example.com" autocomplete="email" required>
-          </div>
-          <div>
-            <label for="login-password" class="block text-sm font-medium text-slate-300 mb-1.5">Password</label>
-            <input id="login-password" type="password" class="auth-input" placeholder="••••••••" autocomplete="current-password" required>
-          </div>
-          <button type="submit" id="login-btn" class="auth-btn auth-btn-primary mt-2">
-            <span id="login-btn-text">Sign In</span>
-          </button>
-        </div>
-      </form>
-
-      <!-- REGISTER FORM -->
-      <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
-        <div class="space-y-4">
-          <div>
-            <label for="reg-name" class="block text-sm font-medium text-slate-300 mb-1.5">Full name</label>
-            <input id="reg-name" type="text" class="auth-input" placeholder="Your name" autocomplete="name" required minlength="2" maxlength="100">
-          </div>
-          <div>
-            <label for="reg-email" class="block text-sm font-medium text-slate-300 mb-1.5">Email address</label>
-            <input id="reg-email" type="email" class="auth-input" placeholder="you@example.com" autocomplete="email" required>
-          </div>
-          <div>
-            <label for="reg-password" class="block text-sm font-medium text-slate-300 mb-1.5">Password <span class="text-slate-500">(min 8 characters)</span></label>
-            <input id="reg-password" type="password" class="auth-input" placeholder="••••••••" autocomplete="new-password" required minlength="8">
-          </div>
-          <button type="submit" id="register-btn" class="auth-btn auth-btn-primary mt-2">
-            <span id="register-btn-text">Create Account</span>
-          </button>
-        </div>
-      </form>
-
-      <p class="text-center text-xs text-slate-500 mt-6">
-        By signing in, you agree to reasonable use of the AI assistant for portfolio and project queries.
-      </p>
-    </div>
-
-    <div class="text-center mt-6">
-      <a href="/" class="text-sm text-slate-500 hover:text-slate-300 transition-colors">← Back to Portfolio</a>
-    </div>
-  </div>
-
-  <script>
-    const returnTo = new URLSearchParams(location.search).get('next') || '/chat';
-
-    // Check if already logged in
-    const existingToken = localStorage.getItem('user_token');
-    if (existingToken) {
-      fetch('/api/user/auth/me', { headers: { Authorization: `Bearer ${existingToken}` } })
-        .then(r => r.ok ? window.location.href = returnTo : null)
-        .catch(() => {});
+    .pill-tab.active {
+      background: rgba(99, 102, 241, 0.15);
+      border-color: rgba(99, 102, 241, 0.35);
+      color: #c7d2fe;
     }
 
-    function switchTab(tab) {
-      const isLogin = tab === 'login';
+    .pill-tab:not(.active):hover {
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.04);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ambient-glow"></div>
+
+  <!-- Header minimal -->
+  <header class="relative z-10 w-full px-6 py-5 flex items-center justify-between max-w-7xl mx-auto">
+    <a href="/" class="flex items-center gap-3 group">
+      <div class="w-9 h-9 rounded-xl overflow-hidden shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform">
+        <img src="/favicon.jpg" alt="Logo" class="w-full h-full object-cover">
+      </div>
+      <div>
+        <span class="font-bold text-white text-sm tracking-tight group-hover:text-indigo-300 transition-colors">Ghanashyam Budhathoki</span>
+        <span class="text-[10px] text-slate-400 block font-mono">PORTFOLIO &amp; AI</span>
+      </div>
+    </a>
+
+    <a href="/chat" class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors py-1.5 px-3 rounded-lg hover:bg-slate-800/60 border border-transparent hover:border-slate-800">
+      <span>Open Chat as Guest</span>
+      <i class="fa-solid fa-arrow-right text-[10px]"></i>
+    </a>
+  </header>
+
+  <!-- Main Split Layout -->
+  <main class="relative z-10 flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8">
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      
+      <!-- Left Column: Context & Human Presentation -->
+      <div class="hidden lg:flex lg:col-span-6 flex-col justify-center space-y-8 pr-6">
+        <div>
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Personal AI Assistant • v2.0
+          </span>
+          <h1 class="text-3xl xl:text-4xl font-extrabold text-white tracking-tight mt-4 leading-tight">
+            Conversations that remember context.
+          </h1>
+          <p class="text-sm text-slate-400 mt-3 leading-relaxed">
+            Create an account to save your chat threads across devices, explore deep architecture breakdowns of my projects, and ask technical questions with zero friction.
+          </p>
+        </div>
+
+        <!-- Highlights List -->
+        <div class="space-y-4">
+          <div class="flex items-start gap-3.5">
+            <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center flex-shrink-0 mt-0.5 border border-indigo-500/20">
+              <i class="fa-solid fa-clock-rotate-left text-xs"></i>
+            </div>
+            <div>
+              <h2 class="text-xs font-bold text-slate-200">Persistent Chat History</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Resume any discussion where you left off. Rename, search, or delete your conversation threads at will.</p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center flex-shrink-0 mt-0.5 border border-emerald-500/20">
+              <i class="fa-solid fa-shield-halved text-xs"></i>
+            </div>
+            <div>
+              <h2 class="text-xs font-bold text-slate-200">Private &amp; Secure</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Strong bcrypt hashing, HTTP-only JWT sessions, and isolated storage for every user.</p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3.5">
+            <div class="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center flex-shrink-0 mt-0.5 border border-purple-500/20">
+              <i class="fa-solid fa-code text-xs"></i>
+            </div>
+            <div>
+              <h2 class="text-xs font-bold text-slate-200">Accurate Portfolio Knowledge</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Direct answers on full-stack architecture, cybersecurity audits, and engineering experience.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-800/80 flex items-center gap-3 text-xs text-slate-500">
+          <i class="fa-solid fa-sparkles text-indigo-400"></i>
+          <span>Built with Node.js, PostgreSQL, and OpenRouter AI.</span>
+        </div>
+      </div>
+
+      <!-- Right Column: Authentication Form -->
+      <div class="lg:col-span-6 w-full max-w-md mx-auto">
+        <div class="glass-panel rounded-3xl p-6 sm:p-8">
+          
+          <!-- Tab Navigation -->
+          <div class="flex p-1 bg-slate-900/80 rounded-xl mb-6 border border-slate-800/80">
+            <button class="pill-tab active" id="tab-login" onclick="switchTab('login')">
+              <i class="fa-solid fa-right-to-bracket mr-1.5 text-xs"></i> Sign In
+            </button>
+            <button class="pill-tab" id="tab-register" onclick="switchTab('register')">
+              <i class="fa-solid fa-user-plus mr-1.5 text-xs"></i> Create Account
+            </button>
+          </div>
+
+          <!-- Alert Feedback -->
+          <div id="auth-feedback" class="hidden mb-5 p-3 rounded-xl text-xs font-medium border" role="alert"></div>
+
+          <!-- SIGN IN FORM -->
+          <form id="login-form" onsubmit="handleLogin(event)" novalidate>
+            <div class="space-y-4">
+              <div>
+                <label for="login-email" class="block text-xs font-semibold text-slate-300 mb-1.5">Email Address</label>
+                <div class="relative">
+                  <i class="fa-regular fa-envelope absolute left-3.5 top-3.5 text-xs text-slate-500 pointer-events-none"></i>
+                  <input id="login-email" type="email" class="input-field" placeholder="alex@example.com" autocomplete="email" required>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="login-password" class="block text-xs font-semibold text-slate-300">Password</label>
+                </div>
+                <div class="relative">
+                  <i class="fa-solid fa-lock absolute left-3.5 top-3.5 text-xs text-slate-500 pointer-events-none"></i>
+                  <input id="login-password" type="password" class="input-field pr-10" placeholder="Enter your password" autocomplete="current-password" required>
+                  <button type="button" class="btn-toggle-pw absolute right-3 top-3 text-slate-500 hover:text-slate-300 text-xs p-1" onclick="togglePasswordVisibility('login-password', this)" title="Show/Hide password">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" id="login-btn" class="action-btn action-btn-primary mt-2">
+                <span id="login-btn-text">Sign In</span>
+                <i class="fa-solid fa-arrow-right text-xs"></i>
+              </button>
+            </div>
+          </form>
+
+          <!-- REGISTER FORM -->
+          <form id="register-form" class="hidden" onsubmit="handleRegister(event)" novalidate>
+            <div class="space-y-4">
+              <div>
+                <label for="reg-name" class="block text-xs font-semibold text-slate-300 mb-1.5">Full Name</label>
+                <div class="relative">
+                  <i class="fa-regular fa-user absolute left-3.5 top-3.5 text-xs text-slate-500 pointer-events-none"></i>
+                  <input id="reg-name" type="text" class="input-field" placeholder="Alex Morgan" autocomplete="name" required minlength="2" maxlength="100">
+                </div>
+              </div>
+
+              <div>
+                <label for="reg-email" class="block text-xs font-semibold text-slate-300 mb-1.5">Email Address</label>
+                <div class="relative">
+                  <i class="fa-regular fa-envelope absolute left-3.5 top-3.5 text-xs text-slate-500 pointer-events-none"></i>
+                  <input id="reg-email" type="email" class="input-field" placeholder="alex@example.com" autocomplete="email" required>
+                </div>
+              </div>
+
+              <div>
+                <label for="reg-password" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Password <span class="text-slate-500 font-normal">(min. 8 characters)</span>
+                </label>
+                <div class="relative">
+                  <i class="fa-solid fa-lock absolute left-3.5 top-3.5 text-xs text-slate-500 pointer-events-none"></i>
+                  <input id="reg-password" type="password" class="input-field pr-10" placeholder="Create a secure password" autocomplete="new-password" required minlength="8">
+                  <button type="button" class="btn-toggle-pw absolute right-3 top-3 text-slate-500 hover:text-slate-300 text-xs p-1" onclick="togglePasswordVisibility('reg-password', this)" title="Show/Hide password">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" id="register-btn" class="action-btn action-btn-primary mt-2">
+                <span id="register-btn-text">Create Free Account</span>
+                <i class="fa-solid fa-user-check text-xs"></i>
+              </button>
+            </div>
+          </form>
+
+          <!-- Divider / Guest option -->
+          <div class="mt-6 pt-5 border-t border-slate-800/80 text-center">
+            <p class="text-xs text-slate-400">
+              Want to ask a quick question first?
+              <a href="/chat" class="text-indigo-400 hover:text-indigo-300 font-semibold underline underline-offset-2 ml-1">Go to Full Chat as Guest</a>
+            </p>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 w-full py-4 text-center text-xs text-slate-500">
+    <span>&copy; Ghanashyam Budhathoki. Protected by rate limiting and session security.</span>
+  </footer>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const returnTo = params.get('next') || '/chat';
+    const initialMode = params.get('mode') || 'login';
+
+    if (initialMode === 'register') {
+      switchTab('register');
+    }
+
+    // Auto-redirect if already authenticated
+    const existingToken = localStorage.getItem('user_token');
+    if (existingToken) {
+      fetch('/api/user/auth/me', {
+        headers: { 'Authorization': `Bearer ${existingToken}` },
+        credentials: 'include'
+      })
+      .then(res => {
+        if (res.ok) window.location.href = returnTo;
+      })
+      .catch(() => {});
+    }
+
+    function switchTab(mode) {
+      const isLogin = mode === 'login';
       document.getElementById('login-form').classList.toggle('hidden', !isLogin);
       document.getElementById('register-form').classList.toggle('hidden', isLogin);
       document.getElementById('tab-login').classList.toggle('active', isLogin);
@@ -197,30 +346,55 @@
       clearFeedback();
     }
 
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      btn.innerHTML = isPassword ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+    }
+
     function showFeedback(message, type = 'error') {
       const el = document.getElementById('auth-feedback');
-      el.className = type === 'error' ? 'auth-error mb-4' : 'auth-success mb-4';
+      if (!el) return;
+      if (type === 'error') {
+        el.className = 'mb-5 p-3 rounded-xl text-xs font-medium bg-rose-500/10 text-rose-300 border border-rose-500/25';
+      } else {
+        el.className = 'mb-5 p-3 rounded-xl text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25';
+      }
       el.textContent = message;
       el.classList.remove('hidden');
     }
 
     function clearFeedback() {
-      document.getElementById('auth-feedback').classList.add('hidden');
+      const el = document.getElementById('auth-feedback');
+      if (el) el.classList.add('hidden');
     }
 
-    function setLoading(btnId, textId, loading, text) {
+    function setBtnLoading(btnId, textId, loading, defaultText) {
       const btn = document.getElementById(btnId);
-      const span = document.getElementById(textId);
-      btn.disabled = loading;
-      span.textContent = loading ? 'Please wait…' : text;
+      const textEl = document.getElementById(textId);
+      if (btn) btn.disabled = loading;
+      if (textEl) {
+        textEl.innerHTML = loading
+          ? '<i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i> Authenticating…'
+          : defaultText;
+      }
     }
 
     async function handleLogin(e) {
       e.preventDefault();
       clearFeedback();
+
       const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
-      setLoading('login-btn', 'login-btn-text', true, 'Sign In');
+
+      if (!email || !password) {
+        showFeedback('Please provide both email and password.');
+        return;
+      }
+
+      setBtnLoading('login-btn', 'login-btn-text', true, 'Sign In');
 
       try {
         const res = await fetch('/api/user/auth/login', {
@@ -229,25 +403,48 @@
           body: JSON.stringify({ email, password }),
           credentials: 'include'
         });
+
         const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.message || 'Login failed.');
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Login failed. Please check your credentials.');
+        }
+
         localStorage.setItem('user_token', data.token);
         localStorage.setItem('user_info', JSON.stringify(data.user));
-        showFeedback('Login successful! Redirecting…', 'success');
-        setTimeout(() => window.location.href = returnTo, 800);
+
+        showFeedback('Welcome back! Redirecting to chat…', 'success');
+        setTimeout(() => {
+          window.location.href = returnTo;
+        }, 600);
+
       } catch (err) {
         showFeedback(err.message);
-        setLoading('login-btn', 'login-btn-text', false, 'Sign In');
+        setBtnLoading('login-btn', 'login-btn-text', false, 'Sign In');
       }
     }
 
     async function handleRegister(e) {
       e.preventDefault();
       clearFeedback();
+
       const name = document.getElementById('reg-name').value.trim();
       const email = document.getElementById('reg-email').value.trim();
       const password = document.getElementById('reg-password').value;
-      setLoading('register-btn', 'register-btn-text', true, 'Create Account');
+
+      if (!name || name.length < 2) {
+        showFeedback('Please enter your full name (minimum 2 characters).');
+        return;
+      }
+      if (!email || !email.includes('@')) {
+        showFeedback('Please enter a valid email address.');
+        return;
+      }
+      if (!password || password.length < 8) {
+        showFeedback('Password must be at least 8 characters long.');
+        return;
+      }
+
+      setBtnLoading('register-btn', 'register-btn-text', true, 'Create Free Account');
 
       try {
         const res = await fetch('/api/user/auth/register', {
@@ -256,15 +453,23 @@
           body: JSON.stringify({ name, email, password }),
           credentials: 'include'
         });
+
         const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.message || 'Registration failed.');
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Registration failed.');
+        }
+
         localStorage.setItem('user_token', data.token);
         localStorage.setItem('user_info', JSON.stringify(data.user));
-        showFeedback('Account created! Redirecting…', 'success');
-        setTimeout(() => window.location.href = returnTo, 800);
+
+        showFeedback('Account created successfully! Preparing your chat space…', 'success');
+        setTimeout(() => {
+          window.location.href = returnTo;
+        }, 700);
+
       } catch (err) {
         showFeedback(err.message);
-        setLoading('register-btn', 'register-btn-text', false, 'Create Account');
+        setBtnLoading('register-btn', 'register-btn-text', false, 'Create Free Account');
       }
     }
   </script>

@@ -1,7 +1,7 @@
 /**
  * AI Chat Client - ChatGPT-style conversation manager
- * Handles auth verification, conversation CRUD, responsive sidebar,
- * real-time messaging, typing indicators, and markdown formatting.
+ * Supports authenticated sessions & guest mode with frictionless auth prompt.
+ * Robust modal visibility control, Markdown parsing, and code copy.
  */
 
 (function () {
@@ -22,10 +22,18 @@
   const btnNewChatHeader = document.getElementById('btnNewChatHeader');
   const conversationSearchInput = document.getElementById('conversationSearchInput');
   const conversationList = document.getElementById('conversationList');
+  
+  // User Profile
+  const userProfileBadge = document.getElementById('userProfileBadge');
+  const userActions = document.getElementById('userActions');
+  const guestProfileBadge = document.getElementById('guestProfileBadge');
+  const btnHeaderSignIn = document.getElementById('btnHeaderSignIn');
   const userAvatar = document.getElementById('userAvatar');
   const userName = document.getElementById('userName');
   const userEmail = document.getElementById('userEmail');
   const btnLogout = document.getElementById('btnLogout');
+  
+  // Chat Area
   const currentConversationTitle = document.getElementById('currentConversationTitle');
   const btnRenameHeader = document.getElementById('btnRenameHeader');
   const chatMessages = document.getElementById('chatMessages');
@@ -44,8 +52,13 @@
   const btnCancelDelete = document.getElementById('btnCancelDelete');
   const btnConfirmDelete = document.getElementById('btnConfirmDelete');
 
+  const authPromptModal = document.getElementById('authPromptModal');
+  const btnCancelAuthPrompt = document.getElementById('btnCancelAuthPrompt');
+
   // --- Init ---
   document.addEventListener('DOMContentLoaded', () => {
+    // Force close all modals on initial boot
+    closeAllModals();
     initAuth();
     initEventListeners();
     initAutoResize();
@@ -55,32 +68,37 @@
   async function initAuth() {
     const token = localStorage.getItem('user_token');
     
+    if (!token) {
+      setGuestMode();
+      return;
+    }
+
     try {
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-      
       const res = await fetch('/api/user/auth/me', {
-        headers,
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
         credentials: 'include'
       });
 
       if (!res.ok) {
-        redirectToAuth();
+        localStorage.removeItem('user_token');
+        localStorage.removeItem('user_info');
+        setGuestMode();
         return;
       }
 
       const data = await res.json();
       if (!data.user) {
-        redirectToAuth();
+        setGuestMode();
         return;
       }
 
       currentUser = data.user;
       renderUserProfile(currentUser);
       
-      // Load conversations
+      // Load conversations for authenticated user
       await loadConversations();
 
       // Check URL parameters for conversation ID
@@ -94,18 +112,67 @@
         showEmptyState();
       }
 
+      // Check if there was a pending prompt typed before signing in
+      const pendingPrompt = sessionStorage.getItem('pending_chat_prompt');
+      if (pendingPrompt) {
+        sessionStorage.removeItem('pending_chat_prompt');
+        setTimeout(() => sendMessage(pendingPrompt), 300);
+      }
+
     } catch (err) {
-      console.error('Auth verification failed:', err);
-      redirectToAuth();
+      console.warn('Auth verification failed, continuing in guest mode:', err.message);
+      setGuestMode();
     }
   }
 
-  function redirectToAuth() {
-    window.location.href = `/auth?next=${encodeURIComponent('/chat')}`;
+  function setGuestMode() {
+    currentUser = null;
+    
+    // Toggle sidebar elements
+    userProfileBadge?.classList.add('hidden');
+    userActions?.classList.add('hidden');
+    guestProfileBadge?.classList.remove('hidden');
+    guestProfileBadge?.classList.add('flex');
+    btnHeaderSignIn?.classList.remove('hidden');
+
+    // Guest conversation sidebar note
+    if (conversationList) {
+      conversationList.innerHTML = `
+        <div class="p-6 text-center text-xs text-slate-500 space-y-3">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center mx-auto border border-indigo-500/20 shadow-md shadow-indigo-500/10">
+            <i class="fa-solid fa-lock text-sm"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-200 text-xs">Chat History</h4>
+            <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
+              Sign in to save and sync your conversations with Ghanashyam's AI.
+            </p>
+          </div>
+          <a href="/auth?next=/chat" class="inline-block px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 transition-all">
+            Sign In / Register
+          </a>
+        </div>
+      `;
+    }
+
+    showEmptyState();
+
+    // If there was a pending prompt typed, restore it in textarea
+    const pendingPrompt = sessionStorage.getItem('pending_chat_prompt');
+    if (pendingPrompt && messageInput) {
+      messageInput.value = pendingPrompt;
+      btnSendMessage.disabled = false;
+    }
   }
 
   function renderUserProfile(user) {
     if (!user) return;
+    
+    userProfileBadge?.classList.remove('hidden');
+    userActions?.classList.remove('hidden');
+    guestProfileBadge?.classList.add('hidden');
+    btnHeaderSignIn?.classList.add('hidden');
+
     const initials = (user.name || user.email || 'U')
       .split(' ')
       .map(n => n[0])
@@ -126,11 +193,13 @@
     }
     localStorage.removeItem('user_token');
     localStorage.removeItem('user_info');
-    window.location.href = '/auth';
+    setGuestMode();
   }
 
   // --- Conversations Management ---
   async function loadConversations(query = '') {
+    if (!currentUser) return;
+
     try {
       const token = localStorage.getItem('user_token');
       const url = query ? `/api/user/conversations?q=${encodeURIComponent(query)}` : '/api/user/conversations';
@@ -144,7 +213,7 @@
 
       if (!res.ok) throw new Error('Failed to fetch conversations');
       const data = await res.json();
-      conversations = data.conversations || [];
+      conversations = data.conversations || (data.data && data.data.conversations) || [];
       renderConversationList(conversations);
     } catch (err) {
       console.error('Error loading conversations:', err);
@@ -207,6 +276,14 @@
   }
 
   async function createNewConversation(initialMessage = null) {
+    if (!currentUser) {
+      if (initialMessage) {
+        sessionStorage.setItem('pending_chat_prompt', initialMessage);
+      }
+      openAuthPromptModal();
+      return;
+    }
+
     try {
       const token = localStorage.getItem('user_token');
       const res = await fetch('/api/user/conversations', {
@@ -221,7 +298,7 @@
 
       if (!res.ok) throw new Error('Failed to create conversation');
       const data = await res.json();
-      const newConv = data.conversation;
+      const newConv = data.conversation || data.data;
 
       conversations.unshift(newConv);
       renderConversationList(conversations);
@@ -287,7 +364,7 @@
 
       if (!res.ok) throw new Error('Failed to load conversation details');
       const data = await res.json();
-      const messages = data.messages || [];
+      const messages = data.messages || (data.data && data.data.messages) || [];
 
       if (messages.length === 0) {
         showEmptyState();
@@ -392,6 +469,13 @@
     const message = (text || messageInput.value || '').trim();
     if (!message || isSending) return;
 
+    // IF NOT AUTHENTICATED: prompt user to sign in / register!
+    if (!currentUser) {
+      sessionStorage.setItem('pending_chat_prompt', message);
+      openAuthPromptModal();
+      return;
+    }
+
     // Reset input
     if (messageInput) {
       messageInput.value = '';
@@ -418,8 +502,9 @@
           body: JSON.stringify({ title: message.slice(0, 40) })
         });
         const data = await res.json();
-        currentConversationId = data.conversation.id;
-        conversations.unshift(data.conversation);
+        const newConv = data.conversation || data.data;
+        currentConversationId = newConv.id;
+        conversations.unshift(newConv);
         renderConversationList(conversations);
       } catch (e) {
         console.error('Error initiating conversation:', e);
@@ -450,21 +535,23 @@
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to get AI response');
+        throw new Error(errorData.error || errorData.message || 'Failed to get AI response');
       }
 
       const data = await res.json();
+      const aiMsg = data.aiMessage || (data.data && data.data.aiMessage);
       
       // Render AI answer
-      appendMessageToDOM('assistant', data.aiMessage.content, data.aiMessage.created_at || new Date().toISOString());
+      appendMessageToDOM('assistant', aiMsg.content, aiMsg.created_at || new Date().toISOString());
       scrollToBottom();
 
       // Check if title updated
-      if (data.conversation && data.conversation.title) {
-        if (currentConversationTitle) currentConversationTitle.textContent = data.conversation.title;
+      const updatedConv = data.conversation || (data.data && data.data.conversation);
+      if (updatedConv && updatedConv.title) {
+        if (currentConversationTitle) currentConversationTitle.textContent = updatedConv.title;
         const convInList = conversations.find(c => c.id === currentConversationId);
         if (convInList) {
-          convInList.title = data.conversation.title;
+          convInList.title = updatedConv.title;
           renderConversationList(conversations);
         }
       }
@@ -499,26 +586,44 @@
     }
   }
 
-  // --- Modals (Rename & Delete) ---
+  // --- Robust Modal Management ---
+  function openModal(modal) {
+    if (!modal) return;
+    modal.style.display = 'flex';
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeModal(modal) {
+    if (!modal) return;
+    modal.style.display = 'none';
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function closeAllModals() {
+    closeModal(renameModal);
+    closeModal(deleteModal);
+    closeModal(authPromptModal);
+  }
+
+  function openAuthPromptModal() {
+    openModal(authPromptModal);
+  }
+
   function openRenameModal(id) {
     targetConversationForAction = id;
     const conv = conversations.find(c => c.id === id);
     if (!conv) return;
     
     if (renameInput) renameInput.value = conv.title;
-    if (renameModal) {
-      renameModal.classList.remove('hidden');
-      renameModal.setAttribute('aria-hidden', 'false');
-      if (renameInput) setTimeout(() => renameInput.focus(), 50);
-    }
+    openModal(renameModal);
+    if (renameInput) setTimeout(() => renameInput.focus(), 50);
   }
 
   function closeRenameModal() {
     targetConversationForAction = null;
-    if (renameModal) {
-      renameModal.classList.add('hidden');
-      renameModal.setAttribute('aria-hidden', 'true');
-    }
+    closeModal(renameModal);
   }
 
   async function handleSaveRename() {
@@ -556,18 +661,12 @@
 
   function openDeleteModal(id) {
     targetConversationForAction = id;
-    if (deleteModal) {
-      deleteModal.classList.remove('hidden');
-      deleteModal.setAttribute('aria-hidden', 'false');
-    }
+    openModal(deleteModal);
   }
 
   function closeDeleteModal() {
     targetConversationForAction = null;
-    if (deleteModal) {
-      deleteModal.classList.add('hidden');
-      deleteModal.setAttribute('aria-hidden', 'true');
-    }
+    closeModal(deleteModal);
   }
 
   async function handleConfirmDelete() {
@@ -664,7 +763,14 @@
     document.querySelectorAll('.prompt-chip').forEach(chip => {
       chip.addEventListener('click', () => {
         const prompt = chip.dataset.prompt;
-        if (prompt) sendMessage(prompt);
+        if (prompt) {
+          if (!currentUser) {
+            sessionStorage.setItem('pending_chat_prompt', prompt);
+            openAuthPromptModal();
+          } else {
+            sendMessage(prompt);
+          }
+        }
       });
     });
 
@@ -679,6 +785,18 @@
     // Delete Modal events
     btnCancelDelete?.addEventListener('click', closeDeleteModal);
     btnConfirmDelete?.addEventListener('click', handleConfirmDelete);
+
+    // Auth Prompt Modal events
+    btnCancelAuthPrompt?.addEventListener('click', () => closeModal(authPromptModal));
+
+    // Backdrop clicks to close modals
+    [renameModal, deleteModal, authPromptModal].forEach(modal => {
+      modal?.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          closeModal(modal);
+        }
+      });
+    });
   }
 
   function toggleMobileSidebar() {
@@ -768,7 +886,7 @@
     const parts = text.split(/(<div class="code-block-wrapper">[\s\S]*?<\/div>)/g);
     text = parts.map(part => {
       if (part.startsWith('<div class="code-block-wrapper">')) {
-        return part; // keep untouched
+        return part;
       }
       
       let p = escapeHtml(part);
