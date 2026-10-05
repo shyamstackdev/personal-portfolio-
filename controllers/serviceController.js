@@ -6,7 +6,7 @@ async function getActiveServices(req, res, next) {
     const result = await db.query(`
       SELECT id, title, short_description, long_description, icon, image, features, cta_text, cta_url, display_order
       FROM services
-      WHERE is_active = 1 OR is_active = true
+      WHERE is_active = true
       ORDER BY display_order ASC, id ASC
     `);
 
@@ -140,7 +140,7 @@ async function createService(req, res, next) {
         cta_text || 'Get Started',
         cta_url || '/contact.html',
         display_order ? parseInt(display_order, 10) : 0,
-        is_active !== undefined ? (is_active ? 1 : 0) : 1
+        is_active !== undefined ? Boolean(is_active) : true
       ]
     );
 
@@ -201,7 +201,7 @@ async function updateService(req, res, next) {
         cta_text || 'Get Started',
         cta_url || '/contact.html',
         display_order !== undefined ? parseInt(display_order, 10) : 0,
-        is_active !== undefined ? (is_active ? 1 : 0) : 1,
+        is_active !== undefined ? Boolean(is_active) : true,
         id
       ]
     );
@@ -240,7 +240,7 @@ async function toggleServiceStatus(req, res, next) {
     if (current.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Service not found' });
     }
-    const newStatus = current.rows[0].is_active ? 0 : 1;
+    const newStatus = !current.rows[0].is_active;
     await db.query('UPDATE services SET is_active = $1 WHERE id = $2', [newStatus, id]);
     res.json({
       success: true,

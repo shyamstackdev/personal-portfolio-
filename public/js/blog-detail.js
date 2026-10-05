@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   await loadBlogDetail(slug);
+  await loadAuthorPhoto();
   setupSocialSharing();
   setupCommentForm();
 });
@@ -19,7 +20,7 @@ function getSlugFromUrl() {
   if (urlParams.get('slug')) return urlParams.get('slug');
 
   const pathParts = window.location.pathname.split('/').filter(Boolean);
-  if (pathParts[0] === 'blog' && pathParts[1]) {
+  if (pathParts[0] === 'articles' && pathParts[1]) {
     return pathParts[1];
   }
   return null;
@@ -33,7 +34,7 @@ async function loadBlogDetail(slug) {
       document.getElementById('blog-content-body').innerHTML = `
         <div class="py-12 text-center text-slate-400">
           <p>The requested technical article could not be found or has been unpublished.</p>
-          <a href="/blog.html" class="inline-block mt-4 text-indigo-400 font-semibold hover:underline">Return to all articles</a>
+          <a href="/articles" class="inline-block mt-4 text-indigo-400 font-semibold hover:underline">Return to all articles</a>
         </div>
       `;
       return;
@@ -61,7 +62,7 @@ async function loadBlogDetail(slug) {
 }
 
 function renderBlogHeader(b) {
-  document.title = `${b.seo_title || b.title} | Alex Morgan`;
+  document.title = b.seo_title || `${b.title} | Ghanashyam Budhathoki`;
 
   document.getElementById('blog-title').textContent = b.title;
   if (b.excerpt) {
@@ -83,20 +84,62 @@ function renderBlogHeader(b) {
     `).join('');
   }
 
-  document.getElementById('blog-author').textContent = b.author_name || 'Alex Morgan';
-  document.getElementById('blog-author-avatar').textContent = (b.author_name || 'A').charAt(0);
+  document.getElementById('blog-author').textContent = b.author_name || 'Ghanashyam Budhathoki';
   document.getElementById('blog-date').textContent = formatDate(b.published_at || b.created_at);
   document.getElementById('blog-views-count').textContent = b.view_count || 0;
   document.getElementById('blog-comments-count').textContent = b.comment_count || 0;
 
-  if (b.featured_image) {
-    document.getElementById('blog-featured-image').src = b.featured_image;
+  const featuredImage = document.getElementById('blog-featured-image');
+  const featuredImageContainer = document.getElementById('blog-featured-image-container');
+  if (b.featured_image && featuredImage && featuredImageContainer) {
+    featuredImage.src = b.featured_image;
+    featuredImage.alt = b.title || 'Article cover';
+    featuredImageContainer.classList.remove('hidden');
+  } else if (featuredImageContainer) {
+    featuredImageContainer.classList.add('hidden');
   }
 }
 
 function renderBlogContent(b) {
   const container = document.getElementById('blog-content-body');
-  container.innerHTML = b.content;
+  const parsed = new DOMParser().parseFromString(String(b.content || ''), 'text/html');
+  parsed.querySelectorAll('script, style').forEach(element => element.remove());
+  parsed.querySelectorAll('br').forEach(element => element.replaceWith('\n'));
+  parsed.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, div').forEach(element => {
+    element.append(document.createTextNode('\n\n'));
+  });
+
+  const plainText = parsed.body.textContent
+    .replace(/\u00a0/g, ' ')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  const paragraphs = plainText
+    .split(/\n\s*\n/)
+    .filter(paragraph => paragraph.trim())
+    .map(paragraph => paragraph.trim());
+  const normalizeHeadline = value => value.normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+  if (paragraphs.length && normalizeHeadline(paragraphs[0]) === normalizeHeadline(b.title || '')) {
+    paragraphs.shift();
+  }
+
+  container.innerHTML = paragraphs
+    .map(paragraph => `<p>${escapeHtml(paragraph).replace(/\n/g, '<br>')}</p>`)
+    .join('');
+}
+
+async function loadAuthorPhoto() {
+  try {
+    const response = await apiFetch('/api/settings');
+    const photo = response.data?.logo_url;
+    const image = document.getElementById('blog-author-photo');
+    if (image && photo) image.src = photo;
+  } catch (err) {
+    console.warn('Using the default author photo:', err.message);
+  }
 }
 
 // Genuine database view counter
@@ -113,11 +156,15 @@ async function recordGenuineView(blogId) {
 
 // Social media sharing
 function setupSocialSharing() {
-  const url = window.location.href;
+  const slug = currentBlog?.slug || getSlugFromUrl();
+  const url = slug
+    ? new URL(`/articles/${encodeURIComponent(slug)}`, window.location.origin).href
+    : new URL('/articles', window.location.origin).href;
   const title = currentBlog ? currentBlog.title : document.title;
+  const shareText = `${title} | Ghanashyam Budhathoki`;
 
   document.getElementById('share-twitter-btn')?.addEventListener('click', () => {
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`, '_blank', 'width=600,height=400');
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(url)}`, '_blank', 'width=600,height=400');
   });
 
   document.getElementById('share-linkedin-btn')?.addEventListener('click', () => {
@@ -129,7 +176,7 @@ function setupSocialSharing() {
   });
 
   document.getElementById('share-whatsapp-btn')?.addEventListener('click', () => {
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(title + ' - ' + url)}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText + ' - ' + url)}`, '_blank');
   });
 
   document.getElementById('copy-link-btn')?.addEventListener('click', () => {
@@ -245,13 +292,13 @@ function renderRelatedBlogs(related) {
 
   container.innerHTML = related.map(b => `
     <article class="group rounded-2xl bg-slate-900/40 border border-slate-800 overflow-hidden flex flex-col justify-between hover:border-slate-700 transition-all">
-      <a href="/blog-detail.html?slug=${escapeHtml(b.slug)}" class="block aspect-video overflow-hidden bg-slate-800">
-        <img src="${escapeHtml(b.featured_image || 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=800&q=80')}" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+      <a href="/articles/${encodeURIComponent(b.slug)}" class="block aspect-video overflow-hidden bg-slate-800">
+        <img src="${escapeHtml(b.featured_image || 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=800&q=80')}" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" decoding="async">
       </a>
       <div class="p-4 space-y-2">
         <div class="text-xs text-slate-400 font-mono">${formatDate(b.published_at)}</div>
         <h4 class="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors line-clamp-2">
-          <a href="/blog-detail.html?slug=${escapeHtml(b.slug)}">${escapeHtml(b.title)}</a>
+          <a href="/articles/${encodeURIComponent(b.slug)}">${escapeHtml(b.title)}</a>
         </h4>
       </div>
     </article>

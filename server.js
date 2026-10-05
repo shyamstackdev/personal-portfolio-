@@ -8,6 +8,7 @@ require('dotenv').config();
 
 const db = require('./config/database');
 const errorHandler = require('./middleware/errorHandler');
+const ensureFeaturedProjectCaseStudies = require('./database/projectCaseStudies');
 
 // Route imports
 const authRoutes = require('./routes/authRoutes');
@@ -19,6 +20,15 @@ const settingsRoutes = require('./routes/settingsRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const projectRoutes = require('./routes/projectRoutes');
+const testimonialRoutes = require('./routes/testimonialRoutes');
+const albumRoutes = require('./routes/albumRoutes');
+const analyticsRoutes = require('./routes/analyticsRoutes');
+const aiRoutes = require('./routes/aiRoutes');
+const userAuthRoutes = require('./routes/userAuthRoutes');
+const conversationRoutes = require('./routes/conversationRoutes');
+const ensureAiSchema = require('./database/aiSchema');
+const ensureChatSchema = require('./database/chatSchema');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -41,17 +51,251 @@ if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
+app.get('/articles', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'blog.html'));
+});
+
+app.get('/chat', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'chat.html'));
+});
+
+app.get('/auth', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'auth.html'));
+});
+
+app.get('/blog.html', (req, res) => {
+  res.redirect(301, '/articles');
+});
+
+app.get('/blog-detail.html', (req, res) => {
+  const slug = req.query.slug;
+  res.redirect(301, typeof slug === 'string' && slug ? `/articles/${encodeURIComponent(slug)}` : '/articles');
+});
+
+app.get('/blog/:slug', (req, res) => {
+  res.redirect(301, `/articles/${encodeURIComponent(req.params.slug)}`);
+});
+
+app.get('/robots.txt', (req, res) => {
+  const origin = getPublicOrigin(req);
+  res.type('text/plain').send(
+    `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nSitemap: ${origin}/sitemap.xml\n`
+  );
+});
+
+app.get('/sitemap.xml', async (req, res, next) => {
+  try {
+    const result = await db.query(
+      "SELECT slug, updated_at FROM blogs WHERE status = 'published' ORDER BY updated_at DESC"
+    );
+    const pages = [
+      '/', '/about.html', '/services.html', '/projects.html', '/testimonials.html',
+      '/album.html', '/articles', '/contact.html',
+      ...result.rows.map(blog => `/articles/${encodeURIComponent(blog.slug)}`)
+    ];
+    const urls = pages.map(page => (
+      `<url><loc>${escapeXml(`${getPublicOrigin(req)}${page}`)}</loc></url>`
+    )).join('');
+    res.type('application/xml')
+      .set('Cache-Control', 'public, max-age=3600')
+      .send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/', async (req, res, next) => {
+  try {
+    const settingsResult = await db.query(
+      'SELECT site_name, tagline, contact_email, social_links FROM settings ORDER BY id ASC LIMIT 1'
+    );
+    const settings = settingsResult.rows[0] || {};
+    const siteName = settings.site_name || 'Ghanashyam Budhathoki';
+    const jobTitle = (settings.tagline || 'Full-Stack Software Engineer')
+      .replace(/enginee+r/gi, 'Engineer');
+    const description = `Official portfolio of ${siteName}, a ${jobTitle} building web applications, APIs, and scalable software with Node.js and PostgreSQL.`;
+    const origin = getPublicOrigin(req);
+    const canonicalUrl = `${origin}/`;
+    const imageUrl = `${origin}/favicon.jpg`;
+    let socialLinks = settings.social_links || {};
+    if (typeof socialLinks === 'string') {
+      try {
+        socialLinks = JSON.parse(socialLinks);
+      } catch {
+        socialLinks = {};
+      }
+    }
+    const profile = {
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      '@id': `${canonicalUrl}#person`,
+      name: siteName,
+      jobTitle,
+      description,
+      image: imageUrl,
+      url: canonicalUrl,
+      mainEntityOfPage: { '@id': `${canonicalUrl}#webpage` },
+      knowsAbout: [
+        'Full-stack software engineering',
+        'Web application development',
+        'Mobile application development',
+        'Node.js',
+        'Flutter and Dart',
+        'API engineering',
+        'PostgreSQL and MySQL',
+        'Firebase',
+        'Cloud architecture'
+      ],
+      ...(settings.contact_email ? { email: settings.contact_email } : {}),
+      sameAs: Object.values(socialLinks).filter(value => {
+        if (typeof value !== 'string') return false;
+        try {
+          return new URL(value).protocol === 'https:';
+        } catch {
+          return false;
+        }
+      })
+    };
+    const website = {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      '@id': `${canonicalUrl}#website`,
+      name: siteName,
+      url: canonicalUrl,
+      description,
+      inLanguage: 'en',
+      publisher: { '@id': profile['@id'] }
+    };
+    const profilePage = {
+      '@context': 'https://schema.org',
+      '@type': 'ProfilePage',
+      '@id': `${canonicalUrl}#webpage`,
+      name: `${siteName} | Full-Stack Software Engineer`,
+      url: canonicalUrl,
+      description,
+      inLanguage: 'en',
+      mainEntity: { '@id': profile['@id'] }
+    };
+    const structuredData = JSON.stringify([profile, website, profilePage]).replace(/</g, '\\u003c');
+    const seoMetadata = `
+      <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
+      <meta property="og:site_name" content="${escapeHtml(siteName)}">
+      <meta property="og:title" content="${escapeHtml(`${siteName} | Full-Stack Software Engineer`)}">
+      <meta property="og:description" content="${escapeHtml(description)}">
+      <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
+      <meta property="og:image" content="${escapeHtml(imageUrl)}">
+      <meta property="og:image:alt" content="${escapeHtml(`${siteName}, ${jobTitle}`)}">
+      <meta property="profile:first_name" content="Ghanashyam">
+      <meta property="profile:last_name" content="Budhathoki">
+      <meta name="twitter:title" content="${escapeHtml(`${siteName} | Full-Stack Software Engineer`)}">
+      <meta name="twitter:description" content="${escapeHtml(description)}">
+      <meta name="twitter:image" content="${escapeHtml(imageUrl)}">
+      <meta name="twitter:image:alt" content="${escapeHtml(`${siteName}, ${jobTitle}`)}">
+    `;
+    const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8')
+      .replace(
+        '<title>Ghanashyam Budhathoki | Full-Stack Software Engineer</title>',
+        `<title>${escapeHtml(`${siteName} | Full-Stack Software Engineer`)}</title>`
+      )
+      .replace(
+        /<meta name="description" content="[^"]*">/,
+        `<meta name="description" content="${escapeHtml(description)}">`
+      )
+      .replace(/<link rel="canonical" href="[^"]*">/, '')
+      .replace(
+        /<meta property="og:(?:site_name|title|description|url|image)"[^>]*>\s*/g,
+        ''
+      )
+      .replace(/<meta property="og:image:alt"[^>]*>\s*/g, '')
+      .replace(/<meta property="profile:(?:first_name|last_name)"[^>]*>\s*/g, '')
+      .replace(
+        /<meta name="twitter:(?:title|description|image|image:alt)"[^>]*>\s*/g,
+        ''
+      )
+      .replace(
+        '</head>',
+        `${seoMetadata}\n  </head>`
+      )
+      .replace('<!-- PROFILE_STRUCTURED_DATA -->', `<script type="application/ld+json">${structuredData}</script>`);
+    res.type('html').send(html);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/projects.html', async (req, res, next) => {
+  try {
+    const result = await db.query(
+      `SELECT id, title, description, image, tech_stack, live_url, github_url,
+              problem_statement, solution, impact, architecture
+       FROM projects
+       WHERE is_published = true
+       ORDER BY display_order ASC, id DESC`
+    );
+    const origin = getPublicOrigin(req);
+    const projects = result.rows.map(project => {
+      let techStack = [];
+      try {
+        techStack = Array.isArray(project.tech_stack) ? project.tech_stack : JSON.parse(project.tech_stack || '[]');
+      } catch {
+        techStack = [];
+      }
+      const description = [
+        project.description,
+        project.problem_statement,
+        project.solution,
+        project.impact,
+        project.architecture
+      ].filter(Boolean).join(' ').slice(0, 2000);
+      let image = '';
+      if (project.image) {
+        try {
+          const parsedImage = new URL(project.image, origin);
+          if (parsedImage.protocol === 'https:' || parsedImage.origin === origin) image = parsedImage.href;
+        } catch {
+          image = '';
+        }
+      }
+      return {
+        '@type': 'CreativeWork',
+        name: project.title,
+        description,
+        url: `${origin}/projects.html#project-${project.id}`,
+        ...(image ? { image } : {}),
+        ...(Array.isArray(techStack) && techStack.length
+          ? { keywords: techStack.filter(value => typeof value === 'string').join(', ') }
+          : {}),
+        ...(project.live_url ? { sameAs: project.live_url } : {}),
+        ...(project.github_url ? { codeRepository: project.github_url } : {})
+      };
+    });
+    const structuredData = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'Selected software projects',
+      itemListElement: projects.map((item, index) => ({ '@type': 'ListItem', position: index + 1, item }))
+    }).replace(/</g, '\\u003c');
+    const html = fs.readFileSync(path.join(__dirname, 'public', 'projects.html'), 'utf8')
+      .replace('<!-- PROJECTS_STRUCTURED_DATA -->', `<script type="application/ld+json">${structuredData}</script>`);
+    res.type('html')
+      .set('Cache-Control', 'public, max-age=300')
+      .send(html);
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Static directories
 app.use('/uploads', express.static(uploadDir));
 app.use('/admin', express.static(path.join(__dirname, 'admin')));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Dynamic SEO and Social Meta Injection for Blog Sharing
-app.get('/blog/:slug', async (req, res, next) => {
+// Dynamic SEO and social metadata for article sharing
+app.get('/articles/:slug', async (req, res, next) => {
   try {
     const { slug } = req.params;
     const blogResult = await db.query(
-      'SELECT title, excerpt, featured_image, seo_title, seo_description FROM blogs WHERE slug = $1 AND status = $2',
+      'SELECT title, excerpt, featured_image, author_name, seo_title, seo_description FROM blogs WHERE slug = $1 AND status = $2',
       [slug, 'published']
     );
 
@@ -67,16 +311,29 @@ app.get('/blog/:slug', async (req, res, next) => {
       const pageTitle = blog.seo_title || blog.title;
       const pageDesc = blog.seo_description || blog.excerpt || '';
       const pageImage = blog.featured_image || '';
-      const fullUrl = `${req.protocol}://${req.get('host')}/blog/${slug}`;
+      const forwardedProtocol = req.get('x-forwarded-proto')?.split(',')[0].trim();
+      const protocol = forwardedProtocol === 'https' ? 'https' : req.protocol;
+      const fullUrl = `${protocol}://${req.get('host')}/articles/${encodeURIComponent(slug)}`;
 
       // Inject SEO & OpenGraph tags
-      html = html.replace(/<title>.*?<\/title>/i, `<title>${escapeHtml(pageTitle)} | Portfolio CMS</title>`);
+      html = html.replace(/<title>.*?<\/title>/i, `<title>${escapeHtml(pageTitle)}</title>`);
+      html = html.replace('<!-- DYNAMIC_ARTICLE_TITLE -->', escapeHtml(blog.title));
+      html = html.replace('<!-- DYNAMIC_ARTICLE_EXCERPT -->', escapeHtml(blog.excerpt || ''));
+      html = html.replace('DYNAMIC_FEATURED_IMAGE_VISIBILITY', pageImage ? '' : 'hidden');
+      html = html.replace(
+        '<!-- DYNAMIC_FEATURED_IMAGE -->',
+        pageImage
+          ? `<img id="blog-featured-image" src="${escapeHtml(pageImage)}" alt="${escapeHtml(blog.title)}" class="w-full max-h-[480px] object-cover">`
+          : ''
+      );
       html = html.replace(
         /<!-- DYNAMIC_SEO_TAGS -->/i,
         `
         <meta name="description" content="${escapeHtml(pageDesc)}">
         <!-- Open Graph / Facebook -->
         <meta property="og:type" content="article">
+        <meta property="og:site_name" content="Ghanashyam Budhathoki">
+        <meta property="article:author" content="Ghanashyam Budhathoki">
         <meta property="og:url" content="${fullUrl}">
         <meta property="og:title" content="${escapeHtml(pageTitle)}">
         <meta property="og:description" content="${escapeHtml(pageDesc)}">
@@ -109,10 +366,41 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
+function getPublicOrigin(req) {
+  const configuredUrl = process.env.PUBLIC_SITE_URL || process.env.SITE_URL;
+  if (configuredUrl) {
+    try {
+      const parsed = new URL(configuredUrl);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.origin;
+    } catch {
+      console.warn('Ignoring invalid PUBLIC_SITE_URL/SITE_URL setting.');
+    }
+  }
+  const forwardedProtocol = req.get('x-forwarded-proto')?.split(',')[0].trim();
+  const protocol = forwardedProtocol === 'https' ? 'https' : req.protocol;
+  return `${protocol}://${req.get('host')}`;
+}
+
+function escapeXml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
 // Register API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/user/auth', userAuthRoutes);
+app.use('/api/user/conversations', conversationRoutes);
 app.use('/api/blogs', blogRoutes);
 app.use('/api/comments', commentRoutes);
+app.use('/api/projects', projectRoutes);
+app.use('/api/testimonials', testimonialRoutes);
+app.use('/api/album', albumRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/ai', aiRoutes);
 app.use('/api/services', serviceRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/settings', settingsRoutes);
@@ -129,6 +417,15 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ success: false, message: 'API endpoint not found.' });
+  }
+  res.status(404).sendFile(path.join(__dirname, 'public', '404.html'), err => {
+    if (err) next(err);
+  });
+});
+
 // Centralized error handler
 app.use(errorHandler);
 
@@ -137,6 +434,9 @@ async function startServer() {
   try {
     const dbType = await db.initializeDatabase();
     console.log(`🗄️ Database initialized using engine: [${dbType.toUpperCase()}]`);
+    await ensureAiSchema();
+    await ensureChatSchema();
+    await ensureFeaturedProjectCaseStudies();
 
     // Auto-seed if database is empty
     const userCheck = await db.query('SELECT COUNT(*) as count FROM users');

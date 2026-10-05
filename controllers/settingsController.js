@@ -22,7 +22,8 @@ async function getPublicSettings(req, res, next) {
       success: true,
       data: {
         ...settings,
-        social_links: socialLinks
+        social_links: socialLinks,
+        project_availability: settings.project_availability !== false && settings.project_availability !== 0
       }
     });
   } catch (err) {
@@ -59,17 +60,53 @@ async function updateSettings(req, res, next) {
       address,
       social_links,
       footer_text,
-      copyright_text
+      copyright_text,
+      project_availability,
+      booking_url,
+      resume_url
     } = req.body;
+
+    const isProjectAvailable = typeof project_availability === 'boolean' ? project_availability : true;
+    const bookingUrl = typeof booking_url === 'string' ? booking_url.trim() : '';
+    if (bookingUrl) {
+      let parsedBookingUrl;
+      try {
+        parsedBookingUrl = new URL(bookingUrl);
+      } catch {
+        return res.status(400).json({ success: false, message: 'Enter a valid HTTPS calendar booking URL.' });
+      }
+      if (parsedBookingUrl.protocol !== 'https:') {
+        return res.status(400).json({ success: false, message: 'Calendar booking URLs must use HTTPS.' });
+      }
+    }
+    const resumeUrl = typeof resume_url === 'string' ? resume_url.trim() : null;
+    if (resumeUrl && !/^\/api\/upload\/[1-9]\d*$/.test(resumeUrl)) {
+      return res.status(400).json({ success: false, message: 'Choose a résumé uploaded through the admin panel.' });
+    }
+    if (resumeUrl) {
+      const assetId = Number(resumeUrl.split('/').pop());
+      const resumeAsset = await db.query(
+        'SELECT content_type FROM uploaded_assets WHERE id = $1',
+        [assetId]
+      );
+      if (resumeAsset.rows[0]?.content_type !== 'application/pdf') {
+        return res.status(400).json({ success: false, message: 'The selected résumé must be a stored PDF file.' });
+      }
+    }
 
     const socialLinksJson = typeof social_links === 'object' ? JSON.stringify(social_links) : (social_links || '{}');
 
-    const check = await db.query('SELECT id FROM settings LIMIT 1');
+    const check = await db.query('SELECT id, resume_url FROM settings LIMIT 1');
     if (check.rows.length === 0) {
       await db.query(
-        `INSERT INTO settings (site_name, tagline, logo_url, favicon_url, contact_email, contact_phone, address, social_links, footer_text, copyright_text)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-        [site_name, tagline, logo_url, favicon_url, contact_email, contact_phone, address, socialLinksJson, footer_text, copyright_text]
+        `INSERT INTO settings (
+          site_name, tagline, logo_url, favicon_url, contact_email, contact_phone, address,
+          social_links, footer_text, copyright_text, project_availability, booking_url, resume_url
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+        [
+          site_name, tagline, logo_url, favicon_url, contact_email, contact_phone, address,
+          socialLinksJson, footer_text, copyright_text, isProjectAvailable, bookingUrl, resumeUrl || ''
+        ]
       );
     } else {
       const id = check.rows[0].id;
@@ -85,9 +122,16 @@ async function updateSettings(req, res, next) {
           social_links = $8,
           footer_text = $9,
           copyright_text = $10,
+          project_availability = $11,
+          booking_url = $12,
+          resume_url = $13,
           updated_at = NOW()
-         WHERE id = $11`,
-        [site_name, tagline, logo_url, favicon_url, contact_email, contact_phone, address, socialLinksJson, footer_text, copyright_text, id]
+         WHERE id = $14`,
+        [
+          site_name, tagline, logo_url, favicon_url, contact_email, contact_phone, address,
+          socialLinksJson, footer_text, copyright_text, isProjectAvailable, bookingUrl,
+          resumeUrl === null ? check.rows[0].resume_url || '' : resumeUrl, id
+        ]
       );
     }
 

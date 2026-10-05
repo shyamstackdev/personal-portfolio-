@@ -1,8 +1,13 @@
 // Admin Homepage CMS Editor Logic
 
+const homepageImagePreviewObjectUrls = new Map();
+
 document.addEventListener('DOMContentLoaded', async () => {
   await loadHomepageSettings();
   setupEventListeners();
+  if (window.location.hash === '#about-section') {
+    document.getElementById('about-section')?.scrollIntoView({ block: 'start' });
+  }
 });
 
 async function loadHomepageSettings() {
@@ -16,6 +21,7 @@ async function loadHomepageSettings() {
     setVal('cms-hero-title', cms.hero_title);
     setVal('cms-hero-desc', cms.hero_description);
     setVal('cms-hero-image', cms.hero_image);
+    setHomepageImagePreview('cms-hero-image-preview', cms.hero_image);
     setVal('cms-hero-primary-text', cms.hero_primary_cta_text);
     setVal('cms-hero-primary-url', cms.hero_primary_cta_url);
     setVal('cms-hero-secondary-text', cms.hero_secondary_cta_text);
@@ -25,6 +31,7 @@ async function loadHomepageSettings() {
     setVal('cms-about-title', cms.about_title);
     setVal('cms-about-desc', cms.about_description);
     setVal('cms-about-image', cms.about_image);
+    setHomepageImagePreview('cms-about-image-preview', cms.about_image);
     setVal('cms-stat-years', cms.about_experience_years);
     setVal('cms-stat-projects', cms.about_projects_completed);
     setVal('cms-stat-clients', cms.about_happy_clients);
@@ -58,38 +65,68 @@ function getVal(id) {
 }
 
 function setupEventListeners() {
-  // Hero Image Upload
-  document.getElementById('hero-image-upload-file')?.addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      showAdminToast('Uploading hero image...', 'info');
-      const url = await uploadAdminFile(file);
-      document.getElementById('cms-hero-image').value = url;
-      showAdminToast('Hero image uploaded!', 'success');
-    } catch (err) {
-      showAdminToast(`Upload failed: ${err.message}`, 'error');
-    }
-  });
-
-  // About Image Upload
-  document.getElementById('about-image-upload-file')?.addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      showAdminToast('Uploading about image...', 'info');
-      const url = await uploadAdminFile(file);
-      document.getElementById('cms-about-image').value = url;
-      showAdminToast('About image uploaded!', 'success');
-    } catch (err) {
-      showAdminToast(`Upload failed: ${err.message}`, 'error');
-    }
-  });
+  setupHomepageImagePicker('hero-image-upload-button', 'hero-image-upload-file', 'cms-hero-image', 'cms-hero-image-preview', 'hero');
+  setupHomepageImagePicker('about-image-upload-button', 'about-image-upload-file', 'cms-about-image', 'cms-about-image-preview', 'about');
 
   // Form Save
   const form = document.getElementById('homepage-cms-form');
   form?.addEventListener('submit', saveHomepageCMS);
   document.getElementById('save-homepage-top-btn')?.addEventListener('click', () => form.requestSubmit());
+}
+
+function setHomepageImagePreview(previewId, url) {
+  const preview = document.getElementById(previewId);
+  const previousObjectUrl = homepageImagePreviewObjectUrls.get(previewId);
+  if (previousObjectUrl && previousObjectUrl !== url) {
+    URL.revokeObjectURL(previousObjectUrl);
+    homepageImagePreviewObjectUrls.delete(previewId);
+  }
+  if (!preview) return;
+
+  if (url) {
+    if (url.startsWith('blob:')) homepageImagePreviewObjectUrls.set(previewId, url);
+    preview.src = url;
+    preview.classList.remove('hidden');
+  } else {
+    preview.removeAttribute('src');
+    preview.classList.add('hidden');
+  }
+}
+
+function setupHomepageImagePicker(buttonId, inputId, fieldId, previewId, sectionName) {
+  const button = document.getElementById(buttonId);
+  const fileInput = document.getElementById(inputId);
+  if (!button || !fileInput) return;
+
+  button.textContent = document.getElementById(fieldId).value ? 'Change image' : 'Choose image';
+  button.addEventListener('click', () => {
+    fileInput.value = '';
+    fileInput.click();
+  });
+
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    const previousImage = document.getElementById(fieldId).value;
+    button.disabled = true;
+    button.textContent = 'Uploading image...';
+    setHomepageImagePreview(previewId, URL.createObjectURL(file));
+    try {
+      showAdminToast(`Uploading ${sectionName} image...`, 'info');
+      const url = await uploadAdminFileInChunks(file);
+      document.getElementById(fieldId).value = url;
+      setHomepageImagePreview(previewId, url);
+      showAdminToast(`${sectionName[0].toUpperCase()}${sectionName.slice(1)} image uploaded!`, 'success');
+    } catch (err) {
+      setHomepageImagePreview(previewId, previousImage);
+      showAdminToast(`Upload failed: ${err.message}`, 'error');
+    } finally {
+      fileInput.value = '';
+      button.disabled = false;
+      button.textContent = document.getElementById(fieldId).value ? 'Change image' : 'Choose image';
+    }
+  });
 }
 
 async function saveHomepageCMS(e) {

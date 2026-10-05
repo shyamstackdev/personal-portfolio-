@@ -4,7 +4,7 @@ const db = require('../config/database');
 // POST /api/contact (Public)
 async function submitContactMessage(req, res, next) {
   try {
-    const { name, email, phone, subject, message } = req.body;
+    const { name, email, phone, subject, message, preferred_date, preferred_time, preferred_timezone } = req.body;
 
     if (!name || !email || !subject || !message) {
       return res.status(400).json({
@@ -18,6 +18,47 @@ async function submitContactMessage(req, res, next) {
         success: false,
         message: 'Please provide a valid email address.'
       });
+    }
+
+    const preferredDate = preferred_date ? String(preferred_date).trim() : null;
+    const preferredTime = preferred_time ? String(preferred_time).trim() : null;
+    const preferredTimezone = preferred_timezone ? String(preferred_timezone).trim() : null;
+    if (preferredDate) {
+      const parsedDate = new Date(`${preferredDate}T00:00:00.000Z`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(preferredDate)
+        || Number.isNaN(parsedDate.getTime())
+        || parsedDate.toISOString().slice(0, 10) !== preferredDate) {
+        return res.status(400).json({ success: false, message: 'Choose a valid preferred meeting date.' });
+      }
+    }
+    if (preferredTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(preferredTime)) {
+      return res.status(400).json({ success: false, message: 'Choose a valid preferred meeting time.' });
+    }
+    if (preferredTime && !preferredDate) {
+      return res.status(400).json({ success: false, message: 'Choose a preferred date before adding a meeting time.' });
+    }
+    if (preferredTimezone && (!preferredDate || preferredTimezone.length > 64)) {
+      return res.status(400).json({ success: false, message: 'The meeting time zone is invalid.' });
+    }
+    if (preferredTimezone) {
+      try {
+        new Intl.DateTimeFormat('en-US', { timeZone: preferredTimezone });
+      } catch {
+        return res.status(400).json({ success: false, message: 'Choose a valid meeting time zone.' });
+      }
+    }
+    if (preferredDate) {
+      const todayParts = new Intl.DateTimeFormat('en-US', {
+        timeZone: preferredTimezone || 'UTC',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const todayByPart = Object.fromEntries(todayParts.map(part => [part.type, part.value]));
+      const todayInTimezone = `${todayByPart.year}-${todayByPart.month}-${todayByPart.day}`;
+      if (preferredDate < todayInTimezone) {
+        return res.status(400).json({ success: false, message: 'Choose a meeting date that is today or later.' });
+      }
     }
 
     const trimmedName = name.trim();
@@ -47,9 +88,13 @@ async function submitContactMessage(req, res, next) {
     }
 
     const insertResult = await db.query(
-      `INSERT INTO contact_messages (name, email, phone, subject, message, is_read)
-       VALUES ($1, $2, $3, $4, $5, 0) RETURNING id`,
-      [trimmedName, email.toLowerCase().trim(), trimmedPhone, trimmedSubject, trimmedMessage]
+      `INSERT INTO contact_messages (
+        name, email, phone, subject, message, preferred_date, preferred_time, preferred_timezone, is_read
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      [
+        trimmedName, email.toLowerCase().trim(), trimmedPhone, trimmedSubject, trimmedMessage,
+        preferredDate, preferredTime, preferredTimezone, false
+      ]
     );
 
     res.status(201).json({
@@ -72,7 +117,7 @@ async function getAdminMessages(req, res, next) {
     const search = req.query.search ? req.query.search.trim() : null;
 
     let queryText = `
-      SELECT id, name, email, phone, subject, message, is_read, created_at
+      SELECT id, name, email, phone, subject, message, preferred_date, preferred_time, preferred_timezone, is_read, created_at
       FROM contact_messages
     `;
 
@@ -81,13 +126,17 @@ async function getAdminMessages(req, res, next) {
     let paramIndex = 1;
 
     if (filter === 'read') {
-      whereClauses.push('(is_read = 1 OR is_read = true)');
+      whereClauses.push(`is_read = $${paramIndex}`);
+      params.push(true);
+      paramIndex++;
     } else if (filter === 'unread') {
-      whereClauses.push('(is_read = 0 OR is_read = false)');
+      whereClauses.push(`is_read = $${paramIndex}`);
+      params.push(false);
+      paramIndex++;
     }
 
     if (search) {
-      whereClauses.push(`(name ILIKE $${paramIndex} OR email ILIKE $${paramIndex} OR subject ILIKE $${paramIndex} OR message ILIKE $${paramIndex})`);
+      whereClauses.push(`(name || ' ' || email || ' ' || subject || ' ' || message || ' ' || COALESCE(CAST(preferred_date AS TEXT), '')) ILIKE $${paramIndex}`);
       params.push(`%${search}%`);
       paramIndex++;
     }
@@ -110,7 +159,7 @@ async function getAdminMessages(req, res, next) {
     const total = parseInt(countResult.rows[0].total, 10);
 
     // Unread count
-    const unreadResult = await db.query('SELECT COUNT(*) AS unread FROM contact_messages WHERE is_read = 0 OR is_read = false');
+    const unreadResult = await db.query('SELECT COUNT(*) AS unread FROM contact_messages WHERE is_read = false');
     const unread = parseInt(unreadResult.rows[0].unread, 10);
 
     res.json({
@@ -146,7 +195,7 @@ async function getMessageById(req, res, next) {
     }
 
     // Automatically mark as read when opened
-    await db.query('UPDATE contact_messages SET is_read = 1 WHERE id = $1', [id]);
+    await db.query('UPDATE contact_messages SET is_read = true WHERE id = $1', [id]);
 
     const msg = result.rows[0];
     res.json({
@@ -167,8 +216,8 @@ async function toggleReadStatus(req, res, next) {
     const { id } = req.params;
     const { is_read } = req.body;
 
-    const readVal = is_read ? 1 : 0;
-    const result = await db.query('UPDATE contact_messages SET is_read = $1 WHERE id = $2 RETURNING id', [readVal, id]);
+    const readValue = Boolean(is_read);
+    const result = await db.query('UPDATE contact_messages SET is_read = $1 WHERE id = $2 RETURNING id', [readValue, id]);
 
     if (result.rowCount === 0) {
       return res.status(404).json({ success: false, message: 'Message not found' });
@@ -176,7 +225,7 @@ async function toggleReadStatus(req, res, next) {
 
     res.json({
       success: true,
-      message: `Message marked as ${readVal ? 'read' : 'unread'}.`
+      message: `Message marked as ${readValue ? 'read' : 'unread'}.`
     });
   } catch (err) {
     next(err);

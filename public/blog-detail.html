@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
-  <title>Article Detail | Alex Morgan</title>
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('portfolio-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
+  <title>Article | Ghanashyam Budhathoki</title>
   
   <!-- DYNAMIC_SEO_TAGS -->
   <meta name="description" content="Technical article on software architecture and engineering.">
   
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/tailwind.css">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
@@ -17,12 +18,12 @@
   <!-- Header Mount -->
   <div id="site-header"></div>
 
-  <main class="flex-grow py-12">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+  <main id="main-content" class="flex-grow py-12">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8" data-scroll-reveal>
       
-      <!-- Back to blog link -->
+      <!-- Back to article list -->
       <div class="mb-8">
-        <a href="/blog.html" class="inline-flex items-center text-sm font-semibold text-slate-400 hover:text-white transition-colors">
+        <a href="/articles" class="inline-flex items-center text-sm font-semibold text-slate-400 hover:text-white transition-colors">
           <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
           Back to all articles
         </a>
@@ -42,21 +43,22 @@
 
         <!-- Title -->
         <h1 id="blog-title" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight">
-          Loading Article...
+          <!-- DYNAMIC_ARTICLE_TITLE -->
         </h1>
 
         <!-- Excerpt -->
         <p id="blog-excerpt" class="text-lg text-slate-400 leading-relaxed font-medium">
+          <!-- DYNAMIC_ARTICLE_EXCERPT -->
         </p>
 
         <!-- Meta Bar: Author, Date, Views, Comments -->
         <div class="pt-4 border-y border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-slate-400">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold">
-              <span id="blog-author-avatar">A</span>
+            <div class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold overflow-hidden">
+              <img id="blog-author-photo" src="/favicon.jpg" alt="Ghanashyam Budhathoki" class="h-full w-full object-cover">
             </div>
             <div>
-              <p id="blog-author" class="font-semibold text-white">Alex Morgan</p>
+              <p id="blog-author" class="font-semibold text-white">Ghanashyam Budhathoki</p>
               <p id="blog-date" class="text-xs text-slate-400">Sep 8, 2026</p>
             </div>
           </div>
@@ -80,8 +82,8 @@
       </header>
 
       <!-- Featured Image Banner -->
-      <div class="relative rounded-3xl overflow-hidden border border-slate-800 bg-slate-900 mb-12 shadow-2xl">
-        <img id="blog-featured-image" src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80" alt="Article Cover" class="w-full max-h-[480px] object-cover">
+      <div id="blog-featured-image-container" class="relative rounded-3xl overflow-hidden border border-slate-800 bg-slate-900 mb-12 shadow-2xl DYNAMIC_FEATURED_IMAGE_VISIBILITY">
+        <!-- DYNAMIC_FEATURED_IMAGE -->
       </div>
 
       <!-- Main Article Content -->
@@ -179,7 +181,7 @@
             </div>
 
             <!-- Submit feedback banner -->
-            <div id="comment-alert" class="hidden p-4 rounded-xl text-sm"></div>
+            <div id="comment-alert" class="hidden p-4 rounded-xl text-sm" role="status" aria-live="polite" aria-atomic="true"></div>
 
             <div class="flex items-center justify-end">
               <button 
@@ -201,9 +203,9 @@
 
       </section>
 
-      <!-- 10. RELATED BLOGS -->
+      <!-- 10. RELATED ARTICLES -->
       <section class="pt-8 border-t border-slate-800">
-        <h3 class="text-2xl font-bold text-white tracking-tight mb-8">Related Technical Articles</h3>
+        <h3 class="text-2xl font-bold text-white tracking-tight mb-8">Related Articles</h3>
         <div id="related-blogs-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <!-- Populated by JS -->
         </div>
@@ -216,7 +218,9 @@
   <div id="site-footer"></div>
 
   <script src="/js/api.js"></script>
+  <script src="/js/theme.js"></script>
   <script src="/js/components.js"></script>
+  <script src="/js/scroll-reveal.js"></script>
   <script src="/js/blog-detail.js"></script>
 </body>
 </html>

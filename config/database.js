@@ -7,8 +7,9 @@ let activeDb = null;
 let dbType = 'postgres';
 
 // PostgreSQL Pool setup
-const pgConfig = process.env.DATABASE_URL
-  ? { connectionString: process.env.DATABASE_URL }
+const pgConnectionString = process.env.NEON_DATABASE_URL || process.env.DATABASE_URL;
+const pgConfig = pgConnectionString
+  ? { connectionString: pgConnectionString }
   : {
       host: process.env.PGHOST || 'localhost',
       port: parseInt(process.env.PGPORT || '5432', 10),
@@ -110,21 +111,27 @@ function initSqliteFallback() {
       phone TEXT,
       subject TEXT NOT NULL,
       message TEXT NOT NULL,
+      preferred_date TEXT,
+      preferred_time TEXT,
+      preferred_timezone TEXT,
       is_read INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE IF NOT EXISTS settings (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      site_name TEXT DEFAULT 'Alex Morgan',
+      site_name TEXT DEFAULT 'Ghanashyam Budhathoki',
       tagline TEXT DEFAULT 'Senior Full Stack Engineer & Cloud Architect',
       logo_url TEXT,
       favicon_url TEXT,
-      contact_email TEXT DEFAULT 'alex.morgan@example.com',
+      contact_email TEXT DEFAULT 'ghanashyambudhathoki04@gmail.com',
       contact_phone TEXT DEFAULT '+1 (555) 234-5678',
       address TEXT DEFAULT 'San Francisco, CA, USA',
       social_links TEXT,
       footer_text TEXT,
       copyright_text TEXT,
+      project_availability INTEGER NOT NULL DEFAULT 1,
+      booking_url TEXT NOT NULL DEFAULT '',
+      resume_url TEXT NOT NULL DEFAULT '',
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE IF NOT EXISTS homepage_content (
@@ -160,7 +167,104 @@ function initSqliteFallback() {
       user_agent TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS uploaded_assets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      file_name TEXT NOT NULL,
+      content_type TEXT NOT NULL,
+      image_data BLOB NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS uploaded_asset_chunks (
+      upload_id TEXT NOT NULL,
+      chunk_index INTEGER NOT NULL,
+      total_chunks INTEGER NOT NULL,
+      file_name TEXT NOT NULL,
+      content_type TEXT NOT NULL,
+      file_size INTEGER NOT NULL,
+      chunk_data BLOB NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (upload_id, chunk_index)
+    );
+    CREATE TABLE IF NOT EXISTS projects (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL,
+      image TEXT,
+      tech_stack TEXT NOT NULL DEFAULT '[]',
+      live_url TEXT,
+      github_url TEXT,
+      problem_statement TEXT NOT NULL DEFAULT '',
+      solution TEXT NOT NULL DEFAULT '',
+      impact TEXT NOT NULL DEFAULT '',
+      architecture TEXT NOT NULL DEFAULT '',
+      display_order INTEGER NOT NULL DEFAULT 0,
+      is_featured INTEGER NOT NULL DEFAULT 0,
+      is_published INTEGER NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS testimonials (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      author_name TEXT NOT NULL,
+      author_email TEXT NOT NULL,
+      author_role TEXT,
+      company TEXT,
+      content TEXT NOT NULL,
+      photo_url TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS album_photos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      image TEXT NOT NULL,
+      caption TEXT NOT NULL,
+      display_order INTEGER NOT NULL DEFAULT 0,
+      is_published INTEGER NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS portfolio_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_type TEXT NOT NULL,
+      page_path TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `);
+
+  const settingsColumns = new Set(
+    sqliteDb.prepare('PRAGMA table_info(settings)').all().map(column => column.name)
+  );
+  if (!settingsColumns.has('project_availability')) {
+    sqliteDb.exec('ALTER TABLE settings ADD COLUMN project_availability INTEGER NOT NULL DEFAULT 1');
+  }
+  if (!settingsColumns.has('booking_url')) {
+    sqliteDb.exec("ALTER TABLE settings ADD COLUMN booking_url TEXT NOT NULL DEFAULT ''");
+  }
+  if (!settingsColumns.has('resume_url')) {
+    sqliteDb.exec("ALTER TABLE settings ADD COLUMN resume_url TEXT NOT NULL DEFAULT ''");
+  }
+
+  const projectColumns = new Set(
+    sqliteDb.prepare('PRAGMA table_info(projects)').all().map(column => column.name)
+  );
+  for (const column of ['problem_statement', 'solution', 'impact', 'architecture']) {
+    if (!projectColumns.has(column)) {
+      sqliteDb.exec(`ALTER TABLE projects ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+    }
+  }
+
+  const contactColumns = new Set(
+    sqliteDb.prepare('PRAGMA table_info(contact_messages)').all().map(column => column.name)
+  );
+  if (!contactColumns.has('preferred_date')) {
+    sqliteDb.exec('ALTER TABLE contact_messages ADD COLUMN preferred_date TEXT');
+  }
+  if (!contactColumns.has('preferred_time')) {
+    sqliteDb.exec('ALTER TABLE contact_messages ADD COLUMN preferred_time TEXT');
+  }
+  if (!contactColumns.has('preferred_timezone')) {
+    sqliteDb.exec('ALTER TABLE contact_messages ADD COLUMN preferred_timezone TEXT');
+  }
 }
 
 /**
@@ -180,15 +284,30 @@ async function initializeDatabase() {
       console.log('✅ PostgreSQL schema verified and up to date.');
     }
     client.release();
+    await ensureGeneralBlogCategory();
     return 'postgres';
   } catch (err) {
+    if (process.env.VERCEL) {
+      throw new Error('PostgreSQL is required on Vercel. Configure DATABASE_URL to a reachable persistent database.', { cause: err });
+    }
+
     console.warn('⚠️  PostgreSQL connection not reachable (' + err.message + ').');
     console.warn('⚡ Using embedded SQLite database fallback so application runs immediately without downtime.');
     console.warn('👉 To switch to PostgreSQL anytime, start PostgreSQL on port 5432 and set DATABASE_URL in .env');
     dbType = 'sqlite';
     initSqliteFallback();
+    await ensureGeneralBlogCategory();
     return 'sqlite';
   }
+}
+
+async function ensureGeneralBlogCategory() {
+  await query(
+    `INSERT INTO categories (name, slug, description)
+     VALUES ($1, $2, $3)
+     ON CONFLICT DO NOTHING`,
+    ['General', 'general', 'General articles and updates.']
+  );
 }
 
 /**
@@ -239,10 +358,15 @@ async function query(text, params = []) {
       const info = stmt.run(...normalizedParams);
       let rows = [];
       if (isReturning) {
-        if (returningField === 'id' || returningField === '*') {
-          const selectIdStmt = sqliteDb.prepare('SELECT * FROM ' + getTableName(sqliteQuery) + ' WHERE id = ?');
-          const created = selectIdStmt.get(info.lastInsertRowid);
-          if (created) rows = [created];
+        const tableName = getTableName(sqliteQuery);
+        if (tableName) {
+          try {
+            const selectIdStmt = sqliteDb.prepare(`SELECT * FROM ${tableName} WHERE id = ?`);
+            const created = selectIdStmt.get(info.lastInsertRowid);
+            if (created) rows = [created];
+          } catch (retErr) {
+            // Ignore if table has no id column
+          }
         }
       }
       return { rows, rowCount: info.changes, lastInsertRowid: info.lastInsertRowid };

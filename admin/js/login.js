@@ -8,20 +8,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  setupQuickFill();
   setupPasswordToggle();
   setupLoginForm();
 });
-
-function setupQuickFill() {
-  const btn = document.getElementById('quick-fill-btn');
-  if (!btn) return;
-
-  btn.addEventListener('click', () => {
-    document.getElementById('admin-email').value = 'admin@portfolio.com';
-    document.getElementById('admin-password').value = 'Admin@123456';
-  });
-}
 
 function setupPasswordToggle() {
   const btn = document.getElementById('toggle-password-btn');

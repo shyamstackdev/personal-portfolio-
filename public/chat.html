@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AI Assistant | Ghanashyam Budhathoki</title>
+  <meta name="description" content="Engage in intelligent, persistent conversations with Ghanashyam's personal AI Assistant.">
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons for robust rendering -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="stylesheet" href="/css/chat.css">
+</head>
+<body>
+
+  <div class="chat-app-container">
+    <!-- Mobile Backdrop Overlay -->
+    <div id="mobileOverlay" class="mobile-overlay" aria-hidden="true"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="chatSidebar" class="chat-sidebar" aria-label="Conversation history">
+      <!-- Sidebar Header -->
+      <div class="chat-sidebar-header">
+        <div class="flex items-center justify-between">
+          <a href="/" class="flex items-center gap-2 text-indigo-400 hover:text-indigo-300 font-semibold text-sm transition-colors" title="Back to Portfolio">
+            <i class="fa-solid fa-arrow-left text-xs"></i>
+            <span>Portfolio</span>
+          </a>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> AI v2.0
+          </span>
+        </div>
+
+        <button id="btnNewChatSidebar" class="new-chat-btn" type="button">
+          <i class="fa-solid fa-plus text-xs"></i>
+          <span>New Conversation</span>
+        </button>
+
+        <div class="search-container">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" id="conversationSearchInput" class="search-input" placeholder="Search conversations..." autocomplete="off">
+        </div>
+      </div>
+
+      <!-- Conversations Scrollable List -->
+      <div id="conversationList" class="conversation-list" role="list">
+        <!-- Rendered dynamically by chat.js -->
+        <div class="p-4 text-center text-xs text-slate-500">
+          <i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Loading conversations...
+        </div>
+      </div>
+
+      <!-- Sidebar Footer / User Profile -->
+      <div class="chat-sidebar-footer">
+        <div class="user-profile-badge">
+          <div id="userAvatar" class="user-avatar">U</div>
+          <div class="user-meta">
+            <span id="userName" class="user-name">Loading...</span>
+            <span id="userEmail" class="user-email">...</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="btnLogout" class="conv-action-btn" title="Sign out" type="button">
+            <i class="fa-solid fa-arrow-right-from-bracket text-slate-400 hover:text-rose-400"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Viewport -->
+    <main class="chat-main" role="main">
+      <!-- Chat Header -->
+      <header class="chat-header">
+        <div class="chat-header-left">
+          <button id="btnToggleSidebar" class="menu-toggle-btn" type="button" aria-label="Toggle history menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          
+          <div class="flex items-center gap-2">
+            <h1 id="currentConversationTitle" class="chat-header-title">New Conversation</h1>
+            <button id="btnRenameHeader" class="text-xs text-slate-500 hover:text-indigo-400 p-1 rounded transition-colors hidden" title="Rename conversation">
+              <i class="fa-regular fa-pen-to-square"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btnNewChatHeader" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/60 transition-all flex items-center gap-1.5" type="button">
+            <i class="fa-solid fa-plus text-[10px]"></i>
+            <span class="hidden sm:inline">New Chat</span>
+          </button>
+          
+          <div class="hidden md:flex items-center gap-1 text-[11px] text-slate-400 bg-slate-900/60 px-2 py-1 rounded-md border border-slate-800">
+            <i class="fa-solid fa-brain text-indigo-400"></i>
+            <span>GPT-4.1 Mini</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Messages Stream Area -->
+      <div id="chatMessages" class="chat-messages" tabindex="0">
+        <!-- Empty / Welcome State (shown when no messages) -->
+        <div id="welcomeState" class="chat-welcome-container">
+          <div class="welcome-icon-box">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">How can I help you today?</h2>
+          <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto mb-6">
+            Ask anything about Ghanashyam's projects, experience in Full-Stack & Cyber Security, technical skills, or professional background.
+          </p>
+
+          <div class="prompt-chips-grid">
+            <button class="prompt-chip" data-prompt="What are Ghanashyam's primary technical skills and tech stack?">
+              <span class="prompt-chip-title">Tech Stack & Skills</span>
+              <span class="prompt-chip-desc">What technologies does Ghanashyam specialize in?</span>
+            </button>
+            <button class="prompt-chip" data-prompt="Can you give me an overview of Ghanashyam's most notable projects?">
+              <span class="prompt-chip-title">Featured Projects</span>
+              <span class="prompt-chip-desc">Explore flagship web & security projects</span>
+            </button>
+            <button class="prompt-chip" data-prompt="What is Ghanashyam's experience with Cyber Security and Penetration Testing?">
+              <span class="prompt-chip-title">Cyber Security</span>
+              <span class="prompt-chip-desc">Learn about security audits & vulnerability analysis</span>
+            </button>
+            <button class="prompt-chip" data-prompt="How can I get in touch with Ghanashyam for collaboration or hiring?">
+              <span class="prompt-chip-title">Contact & Hiring</span>
+              <span class="prompt-chip-desc">Discover contact info, availability, and channels</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Message Stream will be injected here -->
+      </div>
+
+      <!-- Composer Input Area (Sticky Bottom) -->
+      <div class="chat-composer-area">
+        <form id="chatForm" class="composer-box" onsubmit="return false;">
+          <textarea
+            id="messageInput"
+            class="composer-textarea"
+            placeholder="Ask anything about Ghanashyam's work, experience, or skills..."
+            rows="1"
+            maxlength="4000"
+          ></textarea>
+          
+          <button id="btnSendMessage" class="send-msg-btn" type="submit" disabled aria-label="Send message">
+            <i class="fa-solid fa-arrow-up text-sm"></i>
+          </button>
+        </form>
+
+        <div class="flex items-center justify-between px-1">
+          <span class="composer-disclaimer hidden sm:inline">Press <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] text-slate-300">Enter</kbd> to send, <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] text-slate-300">Shift + Enter</kbd> for newline</span>
+          <span class="composer-disclaimer mx-auto sm:mx-0">AI assistant can make mistakes. Verify important details.</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Rename Conversation Modal -->
+  <div id="renameModal" class="chat-modal-backdrop hidden" aria-hidden="true">
+    <div class="chat-modal">
+      <h3 class="text-base font-semibold text-white mb-2">Rename Conversation</h3>
+      <p class="text-xs text-slate-400 mb-4">Give this conversation a clear, descriptive title.</p>
+      
+      <input type="text" id="renameInput" class="w-full px-3 py-2 bg-slate-800/80 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:border-indigo-500 mb-4" maxlength="100">
+      
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelRename" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">Cancel</button>
+        <button id="btnSaveRename" type="button" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">Save Title</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Conversation Confirmation Modal -->
+  <div id="deleteModal" class="chat-modal-backdrop hidden" aria-hidden="true">
+    <div class="chat-modal">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-9 h-9 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center flex-shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 class="text-base font-semibold text-white">Delete Conversation?</h3>
+      </div>
+      
+      <p class="text-xs text-slate-400 mb-5 leading-relaxed">
+        This will remove the conversation from your history. This action cannot be undone.
+      </p>
+      
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelDelete" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">Cancel</button>
+        <button id="btnConfirmDelete" type="button" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-500 text-white transition-colors">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat Script -->
+  <script src="/js/chat.js"></script>
+</body>
+</html>

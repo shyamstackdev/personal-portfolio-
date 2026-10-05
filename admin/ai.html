@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <title>AI Knowledge & Behavior | Admin Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-indigo-500 selection:text-white">
+  <div id="admin-shell">
+    <div class="space-y-7">
+      <header>
+        <h1 class="text-2xl font-extrabold text-white tracking-tight">AI Knowledge & Behavior</h1>
+        <p class="mt-1 text-sm text-slate-400">Manage grounded knowledge, response rules, sources, and preview behavior before publishing instructions.</p>
+      </header>
+
+      <section id="ai-key-status" class="rounded-xl border border-amber-700/50 bg-amber-950/30 p-4 text-sm text-amber-200" role="status">
+        Checking AI provider configuration…
+      </section>
+
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+        <div class="mb-5">
+          <h2 class="text-lg font-bold text-white">Response pipeline & provider</h2>
+          <p class="mt-1 text-sm text-slate-400">System rules → admin instructions → retrieved custom knowledge → external sources → conversation → current question.</p>
+        </div>
+        <form id="ai-configuration-form" class="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
+          <label class="text-sm font-medium text-slate-300">OpenRouter model
+            <input id="ai-model" name="model" maxlength="100" required value="openai/gpt-4.1-mini" placeholder="provider/model-slug" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white">
+          </label>
+          <label class="flex min-h-11 items-center gap-2 text-sm text-slate-300">
+            <input id="ai-web-search" type="checkbox" class="rounded text-indigo-600">
+            Allow external web search
+          </label>
+          <button class="min-h-11 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">Save response settings</button>
+        </form>
+      </section>
+
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+        <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Knowledge library</h2>
+            <p class="mt-1 text-sm text-slate-400">Store custom facts, project details, FAQs, and sourced external notes. Documents are chunked and retrieved by relevance; only matching sections enter a response.</p>
+          </div>
+          <span id="ai-document-count" class="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-300">0 documents</span>
+        </div>
+        <form id="ai-document-form" class="space-y-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+          <input id="ai-document-id" type="hidden">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label class="text-sm text-slate-300">Document title
+              <input id="ai-document-title" required maxlength="255" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white">
+            </label>
+            <label class="text-sm text-slate-300">Category / retrieval topic
+              <input id="ai-document-category" maxlength="100" value="general" placeholder="projects, biography, FAQs…" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white">
+            </label>
+            <label class="text-sm text-slate-300">Knowledge layer
+              <select id="ai-document-source-type" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white">
+                <option value="custom">My custom information</option>
+                <option value="portfolio">Portfolio information</option>
+                <option value="external">External / general source</option>
+              </select>
+            </label>
+            <label class="text-sm text-slate-300">Source URL (optional)
+              <input id="ai-document-source-url" type="url" maxlength="2000" placeholder="https://…" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white">
+            </label>
+          </div>
+          <label class="block text-sm text-slate-300">Document content
+            <textarea id="ai-document-content" required maxlength="100000" rows="9" placeholder="Add verified facts, FAQ entries, project context, preferences, or source notes…" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white"></textarea>
+          </label>
+          <label class="flex items-center gap-2 text-sm text-slate-300">
+            <input id="ai-document-active" type="checkbox" checked class="rounded text-indigo-600">
+            Enabled for retrieval
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <button id="ai-document-save" class="min-h-11 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">Add to knowledge library</button>
+            <button id="ai-document-cancel" type="button" class="hidden min-h-11 rounded-lg border border-slate-700 px-4 py-2.5 text-sm text-slate-300">Cancel edit</button>
+          </div>
+        </form>
+        <div id="ai-documents" class="mt-5 space-y-3" aria-live="polite"></div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+        <div class="mb-5">
+          <h2 class="text-lg font-bold text-white">AI behavior & instructions</h2>
+          <p class="mt-1 text-sm text-slate-400">Define tone, format, technical depth, language, topic-specific behavior, and conditional rules. Lower priority numbers run first. Edits and toggles retain a version snapshot.</p>
+        </div>
+        <form id="ai-instruction-form" class="space-y-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+          <input id="ai-instruction-id" type="hidden">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label class="text-sm text-slate-300">Instruction name
+              <input id="ai-instruction-title" required maxlength="255" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white">
+            </label>
+            <label class="text-sm text-slate-300">Topic
+              <input id="ai-instruction-topic" required maxlength="100" value="all" placeholder="all, projects, technical…" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white">
+            </label>
+            <label class="text-sm text-slate-300">Priority (1–1,000)
+              <input id="ai-instruction-priority" type="number" min="1" max="1000" value="100" required class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white">
+            </label>
+            <label class="flex items-end gap-2 pb-2 text-sm text-slate-300">
+              <input id="ai-instruction-active" type="checkbox" checked class="rounded text-indigo-600">
+              Enabled
+            </label>
+          </div>
+          <label class="block text-sm text-slate-300">Apply when (optional condition)
+            <input id="ai-instruction-condition" maxlength="1000" placeholder="When the user asks for technical help…" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white">
+          </label>
+          <label class="block text-sm text-slate-300">Response instruction
+            <textarea id="ai-instruction-content" required maxlength="6000" rows="5" placeholder="For technical questions, explain the safest approach step by step. State assumptions and cite relevant sources." class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white"></textarea>
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <button id="ai-instruction-save" class="min-h-11 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">Create instruction</button>
+            <button id="ai-instruction-cancel" type="button" class="hidden min-h-11 rounded-lg border border-slate-700 px-4 py-2.5 text-sm text-slate-300">Cancel edit</button>
+          </div>
+        </form>
+        <div id="ai-instructions" class="mt-5 space-y-3" aria-live="polite"></div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+        <div class="mb-4">
+          <h2 class="text-lg font-bold text-white">Preview & test</h2>
+          <p class="mt-1 text-sm text-slate-400">Test a draft instruction against retrieved knowledge before saving it. Preview does not publish changes.</p>
+        </div>
+        <form id="ai-preview-form" class="space-y-3">
+          <label class="block text-sm text-slate-300">Test question
+            <textarea id="ai-preview-question" required maxlength="2000" rows="2" placeholder="Ask a question that should trigger your instruction…" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white"></textarea>
+          </label>
+          <button class="min-h-11 rounded-lg border border-emerald-700 px-5 py-2.5 text-sm font-semibold text-emerald-300 hover:bg-emerald-950/50">Preview draft instruction</button>
+        </form>
+        <div id="ai-preview-result" class="mt-4 hidden rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm leading-relaxed text-slate-200" aria-live="polite"></div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6">
+        <h2 class="text-lg font-bold text-white">Instruction versions</h2>
+        <p class="mt-1 text-sm text-slate-400">Snapshots are recorded whenever an existing instruction is edited, toggled, or deleted.</p>
+        <div id="ai-history" class="mt-4 space-y-3" aria-live="polite">
+          <p class="text-sm text-slate-500">Choose “History” on an instruction to inspect its snapshots.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="/admin/js/admin-api.js"></script>
+  <script src="/admin/js/admin-layout.js"></script>
+  <script src="/admin/js/ai.js"></script>
+</body>
+</html>

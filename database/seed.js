@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const db = require('../config/database');
+const aboutContent = require('./about-content');
 
 async function seedDatabase() {
   console.log('🌱 Starting database seeding...');
@@ -12,7 +13,7 @@ async function seedDatabase() {
     const passwordHash = await bcrypt.hash('Admin@123456', salt);
     await db.query(
       `INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4)`,
-      ['Alex Morgan', 'admin@portfolio.com', passwordHash, 'admin']
+      ['Ghanashyam Budhathoki', 'admin@portfolio.com', passwordHash, 'admin']
     );
     console.log('👤 Admin user created: admin@portfolio.com / Admin@123456');
   } else {
@@ -21,6 +22,7 @@ async function seedDatabase() {
 
   // 2. Categories
   const categories = [
+    { name: 'General', slug: 'general', desc: 'General articles and updates.' },
     { name: 'System Architecture', slug: 'system-architecture', desc: 'Scalable patterns, distributed systems, and backend design.' },
     { name: 'Full Stack Development', slug: 'full-stack-development', desc: 'Modern web engineering with Node.js, databases, and clean UI.' },
     { name: 'Cloud & DevOps', slug: 'cloud-and-devops', desc: 'Docker, CI/CD, Kubernetes, and reliable infrastructure.' },
@@ -93,10 +95,10 @@ const pool = new Pool({
 <p>Tracking metrics accurately requires database-backed recording while discarding bot spam. In our CMS, each view validates the client fingerprint against a time window before updating counters.</p>`,
         featured_image: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80',
         category_id: archId,
-        author_name: 'Alex Morgan',
+        author_name: 'Ghanashyam Budhathoki',
         status: 'published',
         view_count: 142,
-        seo_title: 'Architecting Resilient Distributed Systems | Alex Morgan',
+        seo_title: 'Architecting Resilient Distributed Systems | Ghanashyam Budhathoki',
         seo_description: 'Deep dive into Node.js, PostgreSQL connection pooling, and resilient system design.',
         published_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
       },
@@ -117,10 +119,10 @@ const pool = new Pool({
 <p>When combined with RESTful Node.js APIs, vanilla JS components deliver instant state changes and silky-smooth user experiences.</p>`,
         featured_image: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=1200&q=80',
         category_id: fullStackId,
-        author_name: 'Alex Morgan',
+        author_name: 'Ghanashyam Budhathoki',
         status: 'published',
         view_count: 98,
-        seo_title: 'Zero-Framework Frontend Engineering | Alex Morgan',
+        seo_title: 'Zero-Framework Frontend Engineering | Ghanashyam Budhathoki',
         seo_description: 'Master clean HTML5, vanilla JavaScript, and Tailwind CSS for rapid web applications.',
         published_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
       },
@@ -140,10 +142,10 @@ const pool = new Pool({
 </ol>`,
         featured_image: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=1200&q=80',
         category_id: perfId,
-        author_name: 'Alex Morgan',
+        author_name: 'Ghanashyam Budhathoki',
         status: 'published',
         view_count: 215,
-        seo_title: 'Hardening Node.js APIs: Security Best Practices | Alex Morgan',
+        seo_title: 'Hardening Node.js APIs: Security Best Practices | Ghanashyam Budhathoki',
         seo_description: 'Production security guide for Express.js: secure cookies, rate limits, and sanitization.',
         published_at: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000)
       },
@@ -155,10 +157,10 @@ const pool = new Pool({
 <p>Microservices introduce complexity in networking, telemetry, and distributed transactions. In this article, we examine when the boundary split is justified and how to maintain developer velocity.</p>`,
         featured_image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80',
         category_id: archId,
-        author_name: 'Alex Morgan',
+        author_name: 'Ghanashyam Budhathoki',
         status: 'draft',
         view_count: 0,
-        seo_title: 'Building Enterprise Microservices | Alex Morgan',
+        seo_title: 'Building Enterprise Microservices | Ghanashyam Budhathoki',
         seo_description: 'Microservices architecture lessons and production deployment strategies.',
         published_at: null
       }
@@ -311,24 +313,24 @@ const pool = new Pool({
   const settingsCount = await db.query('SELECT COUNT(*) as count FROM settings');
   if (parseInt(settingsCount.rows[0].count, 10) === 0) {
     const socialLinks = JSON.stringify({
-      github: 'https://github.com',
-      linkedin: 'https://linkedin.com',
-      twitter: 'https://twitter.com',
-      facebook: 'https://facebook.com',
-      whatsapp: 'https://wa.me/15552345678'
+      x: 'https://x.com/ghanashyam_0',
+      facebook: 'https://www.facebook.com/share/1BqjbQhYCq/',
+      instagram: 'https://www.instagram.com/ghanashyam.budhathoki_/',
+      tiktok: 'https://www.tiktok.com/@dev.shyam_',
+      whatsapp: 'https://wa.me/9779865438982'
     });
     await db.query(
       `INSERT INTO settings (site_name, tagline, contact_email, contact_phone, address, social_links, footer_text, copyright_text)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
-        'Alex Morgan Portfolio',
+        'Ghanashyam Budhathoki',
         'Senior Full-Stack Software Engineer & Cloud Architect',
-        'alex.morgan@portfolio.com',
+        'ghanashyambudhathoki04@gmail.com',
         '+1 (555) 234-5678',
         'San Francisco, CA, USA',
         socialLinks,
         'Crafting robust digital experiences, scalable cloud infrastructure, and maintainable backend systems with precision engineering.',
-        `© ${new Date().getFullYear()} Alex Morgan. All rights reserved.`
+        `© ${new Date().getFullYear()} Ghanashyam Budhathoki. All rights reserved.`
       ]
     );
     console.log('⚙️ Website settings initialized.');
@@ -364,8 +366,8 @@ const pool = new Pool({
         '/services.html',
         'Get In Touch',
         '/contact.html',
-        'Engineering precision meets modern product craftsmanship',
-        'With over 8 years of experience leading software development teams and designing enterprise cloud architectures, I specialize in turning complex domain challenges into elegant, high-throughput systems. Every project is engineered with strict type safety, defensive programming, automated CI/CD pipelines, and clean user-centric interfaces.',
+        aboutContent.title,
+        aboutContent.description,
         'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80',
         '8+ Years',
         '120+ Projects',

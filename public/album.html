@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Photos, experiences, and memories captured along the way.">
+  <title>Album | Ghanashyam Budhathoki</title>
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('portfolio-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+  <div id="site-header"></div>
+  <main id="main-content" class="flex-grow py-16 sm:py-20">
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <header class="album-intro max-w-3xl mb-12" data-scroll-reveal>
+        <p class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">Album</p>
+        <h1 class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight mt-3">Some Photos &amp; Memories</h1>
+        <p class="text-lg text-slate-400 mt-4">A collection of moments, experiences, and memories captured along the way. 📸</p>
+        <div class="album-story mt-7 space-y-4 text-sm sm:text-base leading-relaxed text-slate-400">
+          <p>From simple everyday moments to meaningful milestones, these photos preserve little pieces of time that are worth remembering. Each picture tells its own story — a place visited, a moment shared, a project completed, or simply a day that felt special.</p>
+          <p>Memories fade, but photographs keep the moments alive.</p>
+        </div>
+      </header>
+      <div id="album-gallery" class="album-gallery" aria-live="polite">
+        <p class="text-slate-500">Loading photos…</p>
+      </div>
+    </section>
+  </main>
+  <div id="site-footer"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/components.js"></script>
+  <script src="/js/scroll-reveal.js"></script>
+  <script src="/js/album.js"></script>
+</body>
+</html>

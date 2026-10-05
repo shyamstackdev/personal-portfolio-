@@ -48,9 +48,45 @@ const contactLimiter = rateLimit({
   }
 });
 
+const testimonialLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many testimonial submissions. Please try again later.'
+  }
+});
+
+const analyticsLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many analytics events. Please try again later.'
+  }
+});
+
+const aiChatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many assistant requests. Please wait before asking another question.'
+  }
+});
+
 module.exports = {
   loginLimiter,
   viewCounterLimiter,
   commentLimiter,
-  contactLimiter
+  contactLimiter,
+  testimonialLimiter,
+  analyticsLimiter,
+  aiChatLimiter
 };

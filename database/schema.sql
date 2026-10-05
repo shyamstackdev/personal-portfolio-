@@ -89,25 +89,40 @@ CREATE TABLE IF NOT EXISTS contact_messages (
   phone VARCHAR(50),
   subject VARCHAR(255) NOT NULL,
   message TEXT NOT NULL,
+  preferred_date DATE,
+  preferred_time VARCHAR(5),
+  preferred_timezone VARCHAR(64),
   is_read BOOLEAN DEFAULT false,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS preferred_date DATE;
+ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS preferred_time VARCHAR(5);
+ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS preferred_timezone VARCHAR(64);
+
 -- 9. Website Settings
 CREATE TABLE IF NOT EXISTS settings (
   id SERIAL PRIMARY KEY,
-  site_name VARCHAR(255) DEFAULT 'Alex Morgan',
+  site_name VARCHAR(255) DEFAULT 'Ghanashyam Budhathoki',
   tagline VARCHAR(255) DEFAULT 'Senior Full Stack Engineer & Cloud Architect',
-  logo_url VARCHAR(500),
+  logo_url TEXT,
   favicon_url VARCHAR(500),
-  contact_email VARCHAR(255) DEFAULT 'alex.morgan@example.com',
+  contact_email VARCHAR(255) DEFAULT 'ghanashyambudhathoki04@gmail.com',
   contact_phone VARCHAR(50) DEFAULT '+1 (555) 234-5678',
   address VARCHAR(255) DEFAULT 'San Francisco, CA, USA',
   social_links TEXT,
   footer_text TEXT,
   copyright_text VARCHAR(255),
+  project_availability BOOLEAN NOT NULL DEFAULT TRUE,
+  booking_url TEXT NOT NULL DEFAULT '',
+  resume_url TEXT NOT NULL DEFAULT '',
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE settings ALTER COLUMN logo_url TYPE TEXT USING logo_url::TEXT;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS project_availability BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS booking_url TEXT NOT NULL DEFAULT '';
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS resume_url TEXT NOT NULL DEFAULT '';
 
 -- 10. Homepage Content CMS
 CREATE TABLE IF NOT EXISTS homepage_content (
@@ -146,6 +161,82 @@ CREATE TABLE IF NOT EXISTS view_tracking (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 12. Persistent uploaded images (serverless-safe)
+CREATE TABLE IF NOT EXISTS uploaded_assets (
+  id SERIAL PRIMARY KEY,
+  file_name VARCHAR(255) NOT NULL,
+  content_type VARCHAR(100) NOT NULL,
+  image_data BYTEA NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS uploaded_asset_chunks (
+  upload_id VARCHAR(36) NOT NULL,
+  chunk_index INTEGER NOT NULL,
+  total_chunks INTEGER NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  content_type VARCHAR(100) NOT NULL,
+  file_size INTEGER NOT NULL,
+  chunk_data BYTEA NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (upload_id, chunk_index)
+);
+
+-- 13. Projects
+CREATE TABLE IF NOT EXISTS projects (
+  id SERIAL PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  description TEXT NOT NULL,
+  image VARCHAR(500),
+  tech_stack TEXT NOT NULL DEFAULT '[]',
+  live_url VARCHAR(500),
+  github_url VARCHAR(500),
+  problem_statement TEXT NOT NULL DEFAULT '',
+  solution TEXT NOT NULL DEFAULT '',
+  impact TEXT NOT NULL DEFAULT '',
+  architecture TEXT NOT NULL DEFAULT '',
+  display_order INTEGER NOT NULL DEFAULT 0,
+  is_featured BOOLEAN NOT NULL DEFAULT false,
+  is_published BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS problem_statement TEXT NOT NULL DEFAULT '';
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS solution TEXT NOT NULL DEFAULT '';
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS impact TEXT NOT NULL DEFAULT '';
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS architecture TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS portfolio_events (
+  id SERIAL PRIMARY KEY,
+  event_type VARCHAR(40) NOT NULL,
+  page_path VARCHAR(200) NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 14. Testimonials; public submissions remain pending until an admin approves them.
+CREATE TABLE IF NOT EXISTS testimonials (
+  id SERIAL PRIMARY KEY,
+  author_name VARCHAR(100) NOT NULL,
+  author_email VARCHAR(255) NOT NULL,
+  author_role VARCHAR(150),
+  company VARCHAR(150),
+  content TEXT NOT NULL,
+  photo_url VARCHAR(500),
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 15. Administrator-managed photo album
+CREATE TABLE IF NOT EXISTS album_photos (
+  id SERIAL PRIMARY KEY,
+  image VARCHAR(500) NOT NULL,
+  caption VARCHAR(500) NOT NULL,
+  display_order INTEGER NOT NULL DEFAULT 0,
+  is_published BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Create Indexes
 CREATE INDEX IF NOT EXISTS idx_blogs_slug ON blogs(slug);
 CREATE INDEX IF NOT EXISTS idx_blogs_status ON blogs(status);
@@ -153,3 +244,72 @@ CREATE INDEX IF NOT EXISTS idx_comments_blog_id ON comments(blog_id);
 CREATE INDEX IF NOT EXISTS idx_comments_status ON comments(status);
 CREATE INDEX IF NOT EXISTS idx_view_tracking_blog_visitor ON view_tracking(blog_id, visitor_hash, created_at);
 CREATE INDEX IF NOT EXISTS idx_services_active_order ON services(is_active, display_order);
+CREATE INDEX IF NOT EXISTS idx_projects_published_order ON projects(is_published, display_order);
+CREATE INDEX IF NOT EXISTS idx_testimonials_status_created ON testimonials(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_album_photos_published_order ON album_photos(is_published, display_order, id);
+CREATE INDEX IF NOT EXISTS idx_portfolio_events_created_type ON portfolio_events(created_at, event_type);
+
+-- 16. Retrieved AI knowledge, administrator instructions, configuration, and instruction history
+CREATE TABLE IF NOT EXISTS ai_knowledge_documents (
+  id SERIAL PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  category VARCHAR(100) NOT NULL DEFAULT 'general',
+  source_type VARCHAR(20) NOT NULL DEFAULT 'custom',
+  source_url TEXT NOT NULL DEFAULT '',
+  content TEXT NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ai_knowledge_chunks (
+  id SERIAL PRIMARY KEY,
+  document_id INTEGER NOT NULL REFERENCES ai_knowledge_documents(id) ON DELETE CASCADE,
+  chunk_index INTEGER NOT NULL,
+  content TEXT NOT NULL,
+  embedding TEXT NOT NULL DEFAULT '[]',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (document_id, chunk_index)
+);
+
+CREATE TABLE IF NOT EXISTS ai_instructions (
+  id SERIAL PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  topic VARCHAR(100) NOT NULL DEFAULT 'all',
+  condition_text TEXT NOT NULL DEFAULT '',
+  instruction TEXT NOT NULL,
+  priority INTEGER NOT NULL DEFAULT 100,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ai_instruction_versions (
+  id SERIAL PRIMARY KEY,
+  instruction_id INTEGER NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  topic VARCHAR(100) NOT NULL,
+  condition_text TEXT NOT NULL,
+  instruction TEXT NOT NULL,
+  priority INTEGER NOT NULL,
+  is_active BOOLEAN NOT NULL,
+  changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  changed_by VARCHAR(255) NOT NULL DEFAULT 'admin'
+);
+
+CREATE TABLE IF NOT EXISTS ai_configuration (
+  id INTEGER PRIMARY KEY,
+  model VARCHAR(100) NOT NULL DEFAULT 'openai/gpt-4.1-mini',
+  web_search_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ai_schema_migrations (
+  name VARCHAR(150) PRIMARY KEY,
+  applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_knowledge_active ON ai_knowledge_documents(is_active, source_type);
+CREATE INDEX IF NOT EXISTS idx_ai_chunks_document ON ai_knowledge_chunks(document_id, chunk_index);
+CREATE INDEX IF NOT EXISTS idx_ai_instructions_active ON ai_instructions(is_active, priority);
+CREATE INDEX IF NOT EXISTS idx_ai_instruction_versions_id ON ai_instruction_versions(instruction_id, changed_at);

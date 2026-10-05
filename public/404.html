@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Page Not Found | Ghanashyam Budhathoki</title>
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('portfolio-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="not-found-page bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+  <div id="site-header"></div>
+  <main id="main-content" class="not-found-main flex-grow flex items-center justify-center px-4">
+    <section class="not-found-card w-full" aria-labelledby="not-found-title">
+      <figure class="not-found-art">
+        <img
+          src="/images/not-found-robot.png"
+          alt="A blue robot sits between the numbers 404."
+          width="512"
+          height="384"
+          decoding="async"
+          fetchpriority="high"
+        >
+      </figure>
+      <div class="not-found-copy">
+        <p class="not-found-code" aria-hidden="true">404</p>
+        <h1 id="not-found-title">Page Not Found</h1>
+        <p class="not-found-description">The page you’re looking for doesn’t exist or may have moved.</p>
+        <a href="/" class="not-found-home">
+          <span>Back to Home</span>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </section>
+  </main>
+  <div id="site-footer"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/components.js"></script>
+  <script src="/js/scroll-reveal.js"></script>
+</body>
+</html>

@@ -33,6 +33,21 @@ async function apiFetch(endpoint, options = {}) {
   }
 }
 
+function trackPortfolioEvent(eventType) {
+  const path = window.location.pathname;
+  const pagePath = path.startsWith('/articles/') ? '/articles'
+    : path === '/' || path === '/index.html' ? path
+      : path;
+  fetch('/api/analytics/events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ event_type: eventType, page_path: pagePath }),
+    keepalive: true
+  }).then(response => {
+    if (!response.ok) console.warn(`Portfolio analytics event was not recorded (HTTP ${response.status}).`);
+  }).catch(error => console.warn('Portfolio analytics event was not recorded:', error.message));
+}
+
 // Toast notification helper
 function showToast(message, type = 'info', duration = 4000) {
   let container = document.getElementById('toast-container');

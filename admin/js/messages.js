@@ -34,7 +34,7 @@ async function loadAdminMessages() {
   const pagination = document.getElementById('admin-messages-pagination');
   if (!tbody) return;
 
-  tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-slate-400"><span class="spinner mr-2"></span> Loading messages...</td></tr>`;
+  tbody.innerHTML = `  <tr><td colspan="7" class="px-6 py-8 text-center text-slate-400"><span class="spinner mr-2"></span> Loading messages...</td></tr>`;
 
   try {
     const params = new URLSearchParams({
@@ -54,7 +54,7 @@ async function loadAdminMessages() {
     }
 
     if (res.data.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-slate-500 text-sm">No messages found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-slate-500 text-sm">No messages found.</td></tr>`;
       if (pagination) pagination.innerHTML = '';
       return;
     }
@@ -79,6 +79,11 @@ async function loadAdminMessages() {
         <!-- Phone -->
         <td class="px-6 py-4 text-xs font-mono text-slate-400">
           ${escapeHtml(m.phone || '—')}
+        </td>
+
+        <!-- Preferred meeting request -->
+        <td class="px-6 py-4 text-xs text-slate-300">
+          ${m.preferred_date ? `<span class="block font-semibold">${escapeHtml(formatPreferredDate(m.preferred_date))}</span>${m.preferred_time ? `<span class="block mt-1 text-[11px] text-slate-400">${escapeHtml(m.preferred_time)} ${escapeHtml(m.preferred_timezone || '')}</span>` : '<span class="block mt-1 text-[11px] text-slate-500">Time not specified</span>'}` : '<span class="text-slate-500">Not requested</span>'}
         </td>
 
         <!-- Status -->
@@ -118,7 +123,7 @@ async function loadAdminMessages() {
     }
 
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-rose-400">Error: ${escapeHtml(err.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-rose-400">Error: ${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
@@ -143,6 +148,25 @@ function setupEventListeners() {
   });
 
   document.getElementById('close-msg-modal-btn')?.addEventListener('click', closeMessageModal);
+
+  document.getElementById('message-reply-form')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!currentOpenedMessage) return;
+
+    const replyInput = document.getElementById('message-reply-text');
+    const feedback = document.getElementById('message-reply-feedback');
+    const reply = replyInput.value.trim();
+    if (!reply) {
+      setReplyFeedback(feedback, 'Write a reply before sending.', false);
+      return;
+    }
+
+    if (!openGmailReply(currentOpenedMessage, reply)) {
+      setReplyFeedback(feedback, 'Gmail could not open. Allow pop-ups for this site and try again.', false);
+      return;
+    }
+    setReplyFeedback(feedback, 'Gmail opened with the recipient, subject, and reply text. Review and send it there.', true);
+  });
 
   document.getElementById('modal-toggle-read-btn')?.addEventListener('click', async () => {
     if (!currentOpenedMessage) return;
@@ -184,10 +208,17 @@ async function openMessageModal(id) {
     document.getElementById('modal-msg-name').textContent = m.name;
     document.getElementById('modal-msg-email').textContent = m.email;
     document.getElementById('modal-msg-email').href = `mailto:${m.email}?subject=Re: ${encodeURIComponent(m.subject)}`;
+    document.getElementById('message-reply-recipient').textContent = `Gmail will open addressed to ${m.email}. Review and send your reply in Gmail.`;
     document.getElementById('modal-msg-phone').textContent = m.phone || 'Not provided';
     document.getElementById('modal-msg-date').textContent = formatDate(m.created_at);
+    const preferredMeeting = m.preferred_date
+      ? `${formatPreferredDate(m.preferred_date)}${m.preferred_time ? ` at ${m.preferred_time}` : ''}${m.preferred_timezone ? ` (${m.preferred_timezone})` : ''}`
+      : 'No preferred date or time was requested.';
+    document.getElementById('modal-msg-preferred-meeting').textContent = preferredMeeting;
     document.getElementById('modal-msg-body').textContent = m.message;
     document.getElementById('modal-reply-btn').href = `mailto:${m.email}?subject=Re: ${encodeURIComponent(m.subject)}`;
+    document.getElementById('message-reply-text').value = '';
+    document.getElementById('message-reply-feedback').classList.add('hidden');
     document.getElementById('modal-toggle-read-btn').textContent = 'Mark as Unread';
 
     modal.classList.remove('hidden');
@@ -198,6 +229,54 @@ async function openMessageModal(id) {
   } catch (err) {
     showAdminToast(err.message, 'error');
   }
+}
+
+function openGmailReply(message, reply) {
+  const enc = (value) => encodeURIComponent(value || '');
+  const params = new URLSearchParams({
+    to: message.email,
+    subject: `Re: ${message.subject}`,
+    body: reply,
+  });
+
+  const gmailAppUrl = `googlegmail://co?${params.toString()}`;
+  const gmailWebUrl = `https://mail.google.com/mail/?view=cm&fs=1&${params.toString()}`;
+
+  const appLink = document.createElement('a');
+  appLink.href = gmailAppUrl;
+  appLink.style.display = 'none';
+  document.body.appendChild(appLink);
+
+  let opened = false;
+  try {
+    appLink.click();
+    opened = true;
+  } catch (error) {
+    opened = false;
+  } finally {
+    appLink.remove();
+  }
+
+  if (opened) {
+    return true;
+  }
+
+  const gmailWebWindow = window.open(gmailWebUrl, '_blank');
+  if (!gmailWebWindow) return false;
+  gmailWebWindow.opener = null;
+  return true;
+}
+
+function setReplyFeedback(element, message, success) {
+  element.textContent = message;
+  element.className = `text-xs ${success ? 'text-emerald-300' : 'text-rose-300'}`;
+}
+
+function formatPreferredDate(value) {
+  const dateValue = value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
+  const date = new Date(`${dateValue}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime())) return dateValue;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
 }
 
 function closeMessageModal() {

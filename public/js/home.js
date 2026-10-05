@@ -3,10 +3,29 @@
 document.addEventListener('DOMContentLoaded', async () => {
   await Promise.all([
     loadHomepageContent(),
+    loadAvailabilityStatus(),
     loadFeaturedServices(),
     loadFeaturedBlogs()
   ]);
 });
+
+async function loadAvailabilityStatus() {
+  try {
+    const res = await apiFetch('/api/settings');
+    if (!res.success || !res.data) return;
+    const available = res.data.project_availability !== false && res.data.project_availability !== 0;
+    const badge = document.getElementById('hero-badge');
+    if (badge) badge.textContent = available ? 'Available for new projects' : 'Not currently accepting new projects';
+    const dot = badge?.previousElementSibling;
+    if (dot) {
+      dot.classList.toggle('bg-emerald-400', available);
+      dot.classList.toggle('bg-rose-400', !available);
+      dot.classList.toggle('animate-ping', available);
+    }
+  } catch (err) {
+    console.warn('Error loading availability status:', err.message);
+  }
+}
 
 async function loadHomepageContent() {
   try {
@@ -39,13 +58,7 @@ async function loadHomepageContent() {
 
     // About Section
     if (cms.about_title) document.getElementById('about-title').textContent = cms.about_title;
-    if (cms.about_description) {
-      document.getElementById('about-description').innerHTML = cms.about_description
-        .split('\n')
-        .filter(p => p.trim())
-        .map(p => `<p>${escapeHtml(p)}</p>`)
-        .join('');
-    }
+    if (cms.about_description) renderAboutDescription(cms.about_description);
     if (cms.about_image) document.getElementById('about-image').src = cms.about_image;
 
     // Section Titles
@@ -65,6 +78,13 @@ async function loadHomepageContent() {
   }
 }
 
+function renderAboutDescription(description) {
+  const preview = document.getElementById('about-description');
+  if (!preview) return;
+  preview.innerHTML = renderAboutBlocks(description, 3).slice(0, 2).join('');
+  window.observeScrollReveal?.(preview);
+}
+
 async function loadFeaturedServices() {
   const container = document.getElementById('services-grid');
   if (!container) return;
@@ -76,9 +96,11 @@ async function loadFeaturedServices() {
       return;
     }
 
-    const services = res.data.slice(0, 4);
+    const services = res.data
+      .filter(service => !isTestPlaceholderService(service))
+      .slice(0, 4);
 
-    container.innerHTML = services.map(s => {
+    container.innerHTML = services.map((s, index) => {
       const featuresList = (s.features || []).slice(0, 3).map(f => `
         <li class="flex items-center text-xs text-slate-400">
           <svg class="w-3.5 h-3.5 mr-2 text-indigo-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
@@ -87,7 +109,7 @@ async function loadFeaturedServices() {
       `).join('');
 
       return `
-        <div class="group rounded-2xl bg-slate-900/60 border border-slate-800/90 hover:border-indigo-500/40 p-6 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/5">
+        <article class="home-service-card group rounded-2xl bg-slate-900/60 border border-slate-800/90 flex flex-col justify-between" data-scroll-reveal style="--reveal-delay: ${index * 70}ms">
           <div class="space-y-4">
             <div class="w-12 h-12 rounded-xl bg-indigo-950 border border-indigo-700/30 flex items-center justify-center text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
@@ -102,13 +124,19 @@ async function loadFeaturedServices() {
               <svg class="w-3.5 h-3.5 ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
             </a>
           </div>
-        </div>
+        </article>
       `;
     }).join('');
+    window.observeScrollReveal?.(container);
 
   } catch (err) {
     container.innerHTML = `<div class="col-span-full py-8 text-center text-rose-400">Failed to load services.</div>`;
   }
+}
+
+function isTestPlaceholderService(service) {
+  return [service.title, service.short_description, service.long_description]
+    .every(value => String(value || '').trim().toLowerCase() === 'testing');
 }
 
 async function loadFeaturedBlogs() {
@@ -118,16 +146,16 @@ async function loadFeaturedBlogs() {
   try {
     const res = await apiFetch('/api/blogs?limit=3');
     if (!res.success || !res.data || res.data.length === 0) {
-      container.innerHTML = `<div class="col-span-full py-8 text-center text-slate-500">No blog posts published yet.</div>`;
+      container.innerHTML = `<div class="col-span-full py-8 text-center text-slate-500">No articles published yet.</div>`;
       return;
     }
 
-    container.innerHTML = res.data.map(b => `
-      <article class="group rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/5">
+    container.innerHTML = res.data.map((b, index) => `
+      <article class="group rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/5" data-scroll-reveal style="--reveal-delay: ${index * 70}ms">
         <div>
           <!-- Image -->
-          <a href="/blog-detail.html?slug=${escapeHtml(b.slug)}" class="block relative aspect-video overflow-hidden bg-slate-800">
-            <img src="${escapeHtml(b.featured_image || 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=800&q=80')}" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+          <a href="/articles/${encodeURIComponent(b.slug)}" class="block relative aspect-video overflow-hidden bg-slate-800">
+            <img src="${escapeHtml(b.featured_image || 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=800&q=80')}" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" decoding="async">
             ${b.category_name ? `
               <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-950/80 backdrop-blur-md text-indigo-300 border border-indigo-500/30">
                 ${escapeHtml(b.category_name)}
@@ -152,7 +180,7 @@ async function loadFeaturedBlogs() {
             </div>
 
             <h3 class="text-xl font-bold text-white group-hover:text-indigo-300 transition-colors line-clamp-2">
-              <a href="/blog-detail.html?slug=${escapeHtml(b.slug)}">${escapeHtml(b.title)}</a>
+              <a href="/articles/${encodeURIComponent(b.slug)}">${escapeHtml(b.title)}</a>
             </h3>
 
             <p class="text-sm text-slate-400 leading-relaxed line-clamp-2">
@@ -162,16 +190,17 @@ async function loadFeaturedBlogs() {
         </div>
 
         <div class="px-6 pb-6 pt-2 border-t border-slate-800/60 flex items-center justify-between">
-          <span class="text-xs text-slate-400 font-medium">By ${escapeHtml(b.author_name || 'Admin')}</span>
-          <a href="/blog-detail.html?slug=${escapeHtml(b.slug)}" class="inline-flex items-center text-xs font-semibold text-indigo-400 hover:text-indigo-300">
+          <span class="text-xs text-slate-400 font-medium">By ${escapeHtml(b.author_name || 'Ghanashyam Budhathoki')}</span>
+          <a href="/articles/${encodeURIComponent(b.slug)}" class="inline-flex items-center text-xs font-semibold text-indigo-400 hover:text-indigo-300">
             <span>Read Article</span>
             <svg class="w-3.5 h-3.5 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
           </a>
         </div>
       </article>
     `).join('');
+    window.observeScrollReveal?.(container);
 
   } catch (err) {
-    container.innerHTML = `<div class="col-span-full py-8 text-center text-rose-400">Failed to load featured blogs.</div>`;
+    container.innerHTML = `<div class="col-span-full py-8 text-center text-rose-400">Failed to load featured articles.</div>`;
   }
 }

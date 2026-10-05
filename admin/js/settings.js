@@ -19,14 +19,23 @@ async function loadBrandingSettings() {
     setVal('settings-contact-email', s.contact_email);
     setVal('settings-contact-phone', s.contact_phone);
     setVal('settings-address', s.address);
+    const availabilityInput = document.getElementById('settings-project-availability');
+    if (availabilityInput) availabilityInput.checked = s.project_availability !== false && s.project_availability !== 0;
+    setVal('settings-booking-url', s.booking_url || '');
+    setVal('settings-resume-url', s.resume_url || '');
+    updateResumeControls(s.resume_url || '');
+    setVal('settings-author-photo-url', s.logo_url || '/favicon.jpg');
+    setAuthorPhotoPreview(s.logo_url || '/favicon.jpg');
     setVal('settings-footer-text', s.footer_text);
     setVal('settings-copyright', s.copyright_text);
 
     const social = s.social_links || {};
-    setVal('settings-social-github', social.github);
-    setVal('settings-social-linkedin', social.linkedin);
-    setVal('settings-social-twitter', social.twitter);
-    setVal('settings-social-whatsapp', social.whatsapp);
+    setVal('settings-social-facebook', social.facebook || 'https://www.facebook.com/share/1BqjbQhYCq/');
+    setVal('settings-social-instagram', social.instagram || 'https://www.instagram.com/ghanashyam.budhathoki_/');
+    setVal('settings-social-tiktok', social.tiktok || 'https://www.tiktok.com/@dev.shyam_');
+    setVal('settings-social-twitter', String(social.x || social.twitter || 'https://x.com/ghanashyam_0')
+      .replace(/^https?:\/\/(?:www\.)?twitter\.com(?=\/|$)/i, 'https://x.com'));
+    setVal('settings-social-whatsapp', social.whatsapp || 'https://wa.me/9779865438982');
 
   } catch (err) {
     showAdminToast(`Failed to load site settings: ${err.message}`, 'error');
@@ -57,7 +66,107 @@ function getVal(id) {
   return el ? el.value.trim() : '';
 }
 
+function setAuthorPhotoPreview(url) {
+  const preview = document.getElementById('settings-author-photo-preview');
+  if (preview && url) preview.src = url;
+}
+
+function updateResumeControls(url) {
+  const link = document.getElementById('settings-resume-current');
+  const removeButton = document.getElementById('settings-resume-remove');
+  const fileName = document.getElementById('settings-resume-filename');
+  if (!link || !removeButton || !fileName) return;
+  link.href = url || '#';
+  link.classList.toggle('hidden', !url);
+  removeButton.classList.toggle('hidden', !url);
+  fileName.textContent = url ? 'Résumé ready to publish when you save settings.' : 'No résumé selected.';
+}
+
+async function optimizeAuthorPhoto(file) {
+  if (!file.type.startsWith('image/')) throw new Error('Choose an image file.');
+  if (file.size > 5 * 1024 * 1024) throw new Error('Choose an image smaller than 5 MB.');
+
+  const image = await createImageBitmap(file);
+  try {
+    const maxDimension = 512;
+    const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82));
+    if (!blob) throw new Error('The photo could not be optimized.');
+
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('The photo could not be read.'));
+      reader.readAsDataURL(blob);
+    });
+  } finally {
+    image.close();
+  }
+}
+
 function setupEventListeners() {
+  const resumeInput = document.getElementById('settings-resume-file');
+  resumeInput?.addEventListener('change', async () => {
+    const file = resumeInput.files?.[0];
+    if (!file) return;
+    const status = document.getElementById('settings-resume-status');
+    if (file.type !== 'application/pdf' || file.size > 10 * 1024 * 1024) {
+      status.textContent = file.size > 10 * 1024 * 1024
+        ? 'Choose a PDF smaller than 10 MB.'
+        : 'Choose a PDF résumé.';
+      resumeInput.value = '';
+      return;
+    }
+    const uploadButton = document.querySelector('label[for="settings-resume-file"]');
+    uploadButton.setAttribute('aria-disabled', 'true');
+    uploadButton.textContent = 'Uploading résumé...';
+    status.textContent = '';
+    try {
+      const formData = new FormData();
+      formData.append('resume', file);
+      const uploaded = await adminFetch('/api/upload/resume', { method: 'POST', body: formData });
+      document.getElementById('settings-resume-url').value = uploaded.url;
+      updateResumeControls(uploaded.url);
+      document.getElementById('settings-resume-filename').textContent = `${uploaded.filename} — save settings to publish.`;
+      status.textContent = 'Upload complete. Save settings to make this résumé public.';
+    } catch (error) {
+      status.textContent = `Résumé upload failed: ${error.message}`;
+    } finally {
+      uploadButton.removeAttribute('aria-disabled');
+      uploadButton.textContent = 'Choose PDF';
+      resumeInput.value = '';
+    }
+  });
+  document.getElementById('settings-resume-remove')?.addEventListener('click', () => {
+    document.getElementById('settings-resume-url').value = '';
+    updateResumeControls('');
+    document.getElementById('settings-resume-status').textContent = 'Save settings to remove the public résumé link.';
+  });
+
+  const photoUrl = document.getElementById('settings-author-photo-url');
+  const photoFile = document.getElementById('settings-author-photo-file');
+  photoUrl?.addEventListener('input', () => setAuthorPhotoPreview(photoUrl.value.trim()));
+  photoFile?.addEventListener('change', async () => {
+    const file = photoFile.files?.[0];
+    if (!file) return;
+    try {
+      showAdminToast('Preparing author photo...', 'info');
+      const dataUrl = await optimizeAuthorPhoto(file);
+      photoUrl.value = dataUrl;
+      setAuthorPhotoPreview(dataUrl);
+      showAdminToast('Author photo ready. Save settings to publish it.', 'success');
+    } catch (err) {
+      showAdminToast(`Photo upload failed: ${err.message}`, 'error');
+    } finally {
+      photoFile.value = '';
+    }
+  });
+
   // Branding Form Save
   const brandingForm = document.getElementById('settings-branding-form');
   brandingForm?.addEventListener('submit', async (e) => {
@@ -69,12 +178,17 @@ function setupEventListeners() {
       contact_email: getVal('settings-contact-email'),
       contact_phone: getVal('settings-contact-phone'),
       address: getVal('settings-address'),
+      project_availability: document.getElementById('settings-project-availability').checked,
+      booking_url: getVal('settings-booking-url'),
+      resume_url: getVal('settings-resume-url'),
+      logo_url: getVal('settings-author-photo-url'),
       footer_text: getVal('settings-footer-text'),
       copyright_text: getVal('settings-copyright'),
       social_links: {
-        github: getVal('settings-social-github'),
-        linkedin: getVal('settings-social-linkedin'),
-        twitter: getVal('settings-social-twitter'),
+        x: getVal('settings-social-twitter'),
+        facebook: getVal('settings-social-facebook'),
+        instagram: getVal('settings-social-instagram'),
+        tiktok: getVal('settings-social-tiktok'),
         whatsapp: getVal('settings-social-whatsapp')
       }
     };

@@ -1,5 +1,6 @@
 const validator = require('validator');
 const db = require('../config/database');
+const { findBlogByIdentifier } = require('./blogLookup');
 
 // ----------------------------------------------------
 // PUBLIC COMMENT CONTROLLERS
@@ -9,13 +10,10 @@ const db = require('../config/database');
 async function getBlogComments(req, res, next) {
   try {
     const { id } = req.params;
-
-    // Resolve blog ID if slug was passed
-    const blogCheck = await db.query('SELECT id FROM blogs WHERE id = $1 OR slug = $1', [id]);
-    if (blogCheck.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Blog not found' });
+    const blog = await findBlogByIdentifier(id);
+    if (!blog) {
+      return res.status(404).json({ success: false, message: 'Article not found' });
     }
-    const blogId = blogCheck.rows[0].id;
 
     // Security: NEVER SELECT author_email for public responses!
     const result = await db.query(
@@ -23,7 +21,7 @@ async function getBlogComments(req, res, next) {
        FROM comments
        WHERE blog_id = $1 AND status = 'approved'
        ORDER BY created_at DESC`,
-      [blogId]
+      [blog.id]
     );
 
     res.json({
@@ -75,13 +73,12 @@ async function submitComment(req, res, next) {
     }
 
     // Verify blog exists
-    const blogCheck = await db.query('SELECT id, status FROM blogs WHERE id = $1 OR slug = $1', [id]);
-    if (blogCheck.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Blog not found' });
+    const blog = await findBlogByIdentifier(id);
+    if (!blog) {
+      return res.status(404).json({ success: false, message: 'Article not found' });
     }
-    const blog = blogCheck.rows[0];
     if (blog.status !== 'published') {
-      return res.status(400).json({ success: false, message: 'Comments can only be submitted for published blogs.' });
+      return res.status(400).json({ success: false, message: 'Comments can only be submitted for published articles.' });
     }
 
     // Default status: 'pending' (NEVER immediately public)

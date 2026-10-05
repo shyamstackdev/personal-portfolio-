@@ -27,11 +27,17 @@ function renderAdminShell() {
   const isBlogs = currentPath.includes('blogs.html');
   const isComments = currentPath.includes('comments.html');
   const isServices = currentPath.includes('services.html');
+  const isProjects = currentPath.includes('projects.html');
+  const isTestimonials = currentPath.includes('testimonials.html');
+  const isAlbum = currentPath.includes('album.html');
   const isMessages = currentPath.includes('messages.html');
   const isHomepage = currentPath.includes('homepage.html');
+  const isAboutSection = isHomepage && window.location.hash === '#about-section';
   const isSettings = currentPath.includes('settings.html');
+  const isAi = currentPath.includes('ai.html');
+  const isUsers = currentPath.includes('users.html');
 
-  let adminUser = { name: 'Admin', email: 'admin@portfolio.com' };
+  let adminUser = { name: 'Ghanashyam Budhathoki', email: 'admin@portfolio.com' };
   try {
     const stored = localStorage.getItem('admin_user');
     if (stored) adminUser = JSON.parse(stored);
@@ -41,10 +47,11 @@ function renderAdminShell() {
   const pageContent = shellMount.innerHTML;
 
   shellMount.innerHTML = `
-    <div class="min-h-screen flex bg-slate-950 text-slate-100 selection:bg-indigo-500 selection:text-white">
+    <div class="admin-layout min-h-screen flex bg-slate-950 text-slate-100 selection:bg-indigo-500 selection:text-white">
       
       <!-- Desktop Sidebar -->
-      <aside id="admin-sidebar" class="w-64 bg-slate-900/80 border-r border-slate-800/80 flex flex-col justify-between fixed inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-200">
+      <div id="admin-sidebar-backdrop" class="admin-sidebar-backdrop hidden md:hidden fixed inset-0 z-30 bg-slate-950/70" aria-hidden="true"></div>
+      <aside id="admin-sidebar" aria-label="Admin navigation" class="admin-sidebar w-64 bg-slate-900/80 border-r border-slate-800/80 flex flex-col justify-between fixed inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-200">
         <div>
           <!-- Brand -->
           <div class="h-20 flex items-center gap-3 px-6 border-b border-slate-800">
@@ -69,7 +76,7 @@ function renderAdminShell() {
             <a href="/admin/blogs.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isBlogs ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
               <div class="flex items-center gap-3">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
-                <span>Blogs</span>
+                <span>Articles</span>
               </div>
             </a>
 
@@ -88,6 +95,18 @@ function renderAdminShell() {
               </div>
             </a>
 
+            <a href="/admin/projects.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isProjects ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
+              <span>Projects</span>
+            </a>
+
+            <a href="/admin/album.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isAlbum ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
+              <span>Album</span>
+            </a>
+
+            <a href="/admin/testimonials.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isTestimonials ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
+              <span>Testimonials</span>
+            </a>
+
             <a href="/admin/messages.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isMessages ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
               <div class="flex items-center gap-3">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
@@ -100,10 +119,28 @@ function renderAdminShell() {
               <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 font-semibold">CMS & Appearance</span>
             </div>
 
-            <a href="/admin/homepage.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isHomepage ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
+            <a href="/admin/homepage.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isHomepage && !isAboutSection ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
               <div class="flex items-center gap-3">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
                 <span>Edit Homepage</span>
+              </div>
+            </a>
+
+            <a href="/admin/homepage.html#about-section" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isAboutSection ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
+              <div class="flex items-center gap-3">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m12-14a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                <span>About Me</span>
+              </div>
+            </a>
+
+            <a href="/admin/ai.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isAi ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
+              <span>AI Knowledge & Behavior</span>
+            </a>
+
+            <a href="/admin/users.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isUsers ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
+              <div class="flex items-center gap-3">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                <span>Users &amp; AI Chats</span>
               </div>
             </a>
 
@@ -139,16 +176,16 @@ function renderAdminShell() {
       <div class="flex-1 md:ml-64 flex flex-col min-h-screen">
         
         <!-- Top Navigation Bar -->
-        <header class="h-20 bg-slate-900/60 border-b border-slate-800/80 sticky top-0 z-30 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between">
+        <header class="admin-topbar h-20 bg-slate-900/60 border-b border-slate-800/80 sticky top-0 z-30 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between">
           <div class="flex items-center gap-4">
-            <button id="admin-mobile-toggle" class="md:hidden p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+            <button id="admin-mobile-toggle" aria-label="Open admin navigation" aria-expanded="false" aria-controls="admin-sidebar" class="md:hidden p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
-            <h2 id="admin-page-title" class="text-lg font-bold text-white tracking-tight">CMS Dashboard</h2>
+            <h2 id="admin-page-title" class="text-lg font-bold text-white tracking-tight">${isAi ? 'AI Knowledge & Behavior' : isAlbum ? 'Album Management' : 'CMS Dashboard'}</h2>
           </div>
 
           <div class="flex items-center gap-3">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950 border border-emerald-800/60 text-emerald-300">
+            <span class="admin-session-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950 border border-emerald-800/60 text-emerald-300">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               Admin Session Active
             </span>
@@ -156,7 +193,7 @@ function renderAdminShell() {
         </header>
 
         <!-- Page View Container -->
-        <main class="flex-1 p-4 sm:p-8">
+        <main class="admin-main flex-1 p-4 sm:p-8">
           ${pageContent}
         </main>
 
@@ -169,10 +206,26 @@ function renderAdminShell() {
 function setupMobileSidebar() {
   const toggle = document.getElementById('admin-mobile-toggle');
   const sidebar = document.getElementById('admin-sidebar');
+  const backdrop = document.getElementById('admin-sidebar-backdrop');
   if (!toggle || !sidebar) return;
 
+  const setSidebarOpen = (isOpen) => {
+    sidebar.classList.toggle('-translate-x-full', !isOpen);
+    backdrop?.classList.toggle('hidden', !isOpen);
+    toggle.setAttribute('aria-expanded', String(isOpen));
+    toggle.setAttribute('aria-label', isOpen ? 'Close admin navigation' : 'Open admin navigation');
+  };
+
   toggle.addEventListener('click', () => {
-    sidebar.classList.toggle('-translate-x-full');
+    setSidebarOpen(toggle.getAttribute('aria-expanded') !== 'true');
+  });
+  backdrop?.addEventListener('click', () => setSidebarOpen(false));
+  sidebar.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setSidebarOpen(false)));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+      setSidebarOpen(false);
+      toggle.focus();
+    }
   });
 }
 

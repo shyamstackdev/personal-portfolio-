@@ -13,9 +13,64 @@ async function loadDashboard() {
     renderTopBlogs(res.top_blogs || []);
     renderRecentComments(res.recent_comments || []);
     renderRecentMessages(res.recent_messages || []);
+    await loadPortfolioAnalytics();
+    await loadAiUserStats();
 
   } catch (err) {
     showAdminToast(`Failed to load dashboard: ${err.message}`, 'error');
+  }
+}
+
+async function loadAiUserStats() {
+  const container = document.getElementById('ai-user-stats-grid');
+  if (!container) return;
+  try {
+    const res = await adminFetch('/api/admin/users/stats');
+    if (!res.success || !res.stats) {
+      container.innerHTML = `<p class="col-span-full text-xs text-slate-500">No AI usage recorded yet.</p>`;
+      return;
+    }
+
+    const s = res.stats;
+    const items = [
+      { label: 'Registered Users', val: s.total_users || 0, sub: `+${s.new_users_today || 0} today`, color: 'text-white' },
+      { label: 'Active Accounts', val: s.active_users || 0, sub: `${s.disabled_users || 0} disabled`, color: 'text-emerald-400' },
+      { label: 'AI Conversations', val: s.total_conversations || 0, sub: 'Saved chat threads', color: 'text-indigo-400' },
+      { label: 'Total AI Messages', val: s.total_messages || 0, sub: 'Prompts & answers', color: 'text-purple-400' }
+    ];
+
+    container.innerHTML = items.map(item => `
+      <div>
+        <p class="text-2xl font-extrabold ${item.color}">${Number(item.val).toLocaleString()}</p>
+        <p class="mt-1 text-xs font-semibold text-slate-300">${escapeHtml(item.label)}</p>
+        <p class="text-[11px] text-slate-500 font-mono">${escapeHtml(item.sub)}</p>
+      </div>
+    `).join('');
+  } catch (error) {
+    container.innerHTML = `<p class="col-span-full text-xs text-slate-500">AI & user stats unavailable.</p>`;
+  }
+}
+
+async function loadPortfolioAnalytics() {
+  const container = document.getElementById('portfolio-analytics-stats');
+  if (!container) return;
+  try {
+    const response = await adminFetch('/api/admin/analytics');
+    const stats = response.data;
+    const items = [
+      ['Project link opens', stats.project_opens],
+      ['Résumé downloads', stats.resume_downloads],
+      ['Contact submissions', stats.contact_submissions],
+      ['Booking link clicks', stats.booking_clicks]
+    ];
+    container.innerHTML = items.map(([label, value]) => `
+      <div>
+        <p class="text-2xl font-extrabold text-white">${Number(value).toLocaleString()}</p>
+        <p class="mt-1 text-xs text-slate-400">${escapeHtml(label)}</p>
+      </div>
+    `).join('');
+  } catch (error) {
+    container.innerHTML = `<p class="col-span-full text-xs text-rose-400">Engagement stats unavailable: ${escapeHtml(error.message)}</p>`;
   }
 }
 
@@ -24,8 +79,8 @@ function renderKPIStats(stats) {
   if (!container || !stats) return;
 
   const items = [
-    { label: 'Total Blogs', val: stats.total_blogs, sub: `${stats.published_blogs} published`, icon: 'file-text', color: 'indigo' },
-    { label: 'Total Blog Views', val: stats.total_views, sub: 'Genuine DB count', icon: 'eye', color: 'blue' },
+    { label: 'Total Articles', val: stats.total_blogs, sub: `${stats.published_blogs} published`, icon: 'file-text', color: 'indigo' },
+    { label: 'Total Article Views', val: stats.total_views, sub: 'Genuine DB count', icon: 'eye', color: 'blue' },
     { label: 'Pending Comments', val: stats.pending_comments, sub: 'Needs moderation', icon: 'message-circle', color: stats.pending_comments > 0 ? 'amber' : 'slate', highlight: stats.pending_comments > 0 },
     { label: 'Unread Messages', val: stats.unread_messages, sub: `${stats.total_messages} total inquiries`, icon: 'mail', color: stats.unread_messages > 0 ? 'emerald' : 'slate', highlight: stats.unread_messages > 0 },
     { label: 'Active Services', val: stats.active_services, sub: `${stats.total_services} configured`, icon: 'briefcase', color: 'purple' }
@@ -48,7 +103,7 @@ function renderTopBlogs(blogs) {
   if (!container) return;
 
   if (blogs.length === 0) {
-    container.innerHTML = `<div class="p-6 text-center text-slate-500 text-sm">No blogs recorded yet.</div>`;
+    container.innerHTML = `<div class="p-6 text-center text-slate-500 text-sm">No articles recorded yet.</div>`;
     return;
   }
 

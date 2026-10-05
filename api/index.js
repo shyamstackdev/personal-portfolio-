@@ -1,5 +1,8 @@
 const { app } = require('../server');
 const db = require('../config/database');
+const ensureFeaturedProjectCaseStudies = require('../database/projectCaseStudies');
+const ensureAiSchema = require('../database/aiSchema');
+const ensureChatSchema = require('../database/chatSchema');
 
 let initialization;
 
@@ -8,11 +11,18 @@ async function initialize() {
     initialization = (async () => {
       const dbType = await db.initializeDatabase();
       console.log(`Database initialized using engine: [${dbType.toUpperCase()}]`);
+      await ensureAiSchema();
+      await ensureChatSchema();
+      await ensureFeaturedProjectCaseStudies();
 
       const userCheck = await db.query('SELECT COUNT(*) as count FROM users');
       if (parseInt(userCheck.rows[0].count, 10) === 0) {
-        const seedDatabase = require('../database/seed');
-        await seedDatabase();
+        if (process.env.VERCEL) {
+          console.warn('No production admin found; automatic demo seeding skipped.');
+        } else {
+          const seedDatabase = require('../database/seed');
+          await seedDatabase();
+        }
       }
     })();
   }

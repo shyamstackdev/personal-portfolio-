@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
-  <title>Engineering Blog & Insights | Alex Morgan</title>
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('portfolio-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
+  <title>Engineering Articles & Insights | Ghanashyam Budhathoki</title>
   <meta name="description" content="Technical articles, architectural deep dives, and tutorials on Node.js, PostgreSQL, and scalable web systems.">
   
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/tailwind.css">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
@@ -15,16 +16,16 @@
   <!-- Header Mount -->
   <div id="site-header"></div>
 
-  <main class="flex-grow py-16">
+  <main id="main-content" class="flex-grow py-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       
       <!-- Page Header -->
-      <div class="text-center max-w-3xl mx-auto space-y-4 mb-12">
+      <div class="text-center max-w-3xl mx-auto space-y-4 mb-12" data-scroll-reveal>
         <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-950 border border-indigo-700/40 text-indigo-300 text-xs font-semibold tracking-wide">
           Publications & Case Studies
         </div>
         <h1 class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">
-          Technical Articles & Insights
+           Articles & Insights
         </h1>
         <p class="text-lg text-slate-400 leading-relaxed">
           Sharing lessons learned from architecting production microservices, database optimizations, and clean frontend engineering.
@@ -32,11 +33,12 @@
       </div>
 
       <!-- Search & Category Filters Bar -->
-      <div class="glass-panel p-4 sm:p-6 rounded-2xl border border-slate-800 mb-12 space-y-4">
+      <div class="glass-panel p-4 sm:p-6 rounded-2xl border border-slate-800 mb-12 space-y-4" data-scroll-reveal>
         <div class="flex flex-col md:flex-row items-center justify-between gap-4">
           
           <!-- Search Input -->
           <div class="relative w-full md:w-96">
+            <label class="sr-only" for="blog-search-input">Search articles</label>
             <input 
               type="text" 
               id="blog-search-input" 
@@ -65,8 +67,8 @@
         </div>
       </div>
 
-      <!-- Blogs Grid -->
-      <div id="blogs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <!-- Articles Grid -->
+      <div id="blogs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" aria-live="polite">
         <!-- Skeleton cards -->
         <div class="rounded-2xl bg-slate-900/50 border border-slate-800 animate-pulse h-96"></div>
         <div class="rounded-2xl bg-slate-900/50 border border-slate-800 animate-pulse h-96"></div>
@@ -85,7 +87,9 @@
   <div id="site-footer"></div>
 
   <script src="/js/api.js"></script>
+  <script src="/js/theme.js"></script>
   <script src="/js/components.js"></script>
+  <script src="/js/scroll-reveal.js"></script>
   <script src="/js/blog.js"></script>
 </body>
 </html>

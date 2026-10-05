@@ -62,22 +62,72 @@
           </div>
         </div>
 
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-5 space-y-4">
+          <div>
+            <h4 class="text-sm font-bold text-white">Availability & Booking</h4>
+            <p class="mt-1 text-xs text-slate-400">Control the availability message shown on your homepage and contact page. Add a secure calendar link to let visitors book a discovery call.</p>
+          </div>
+          <label for="settings-project-availability" class="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" id="settings-project-availability" checked class="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 text-indigo-500 focus:ring-indigo-500">
+            <span>
+              <span class="block text-xs font-semibold text-slate-200">Accepting new projects</span>
+              <span class="mt-1 block text-xs text-slate-400">When disabled, visitors will see that you are not currently taking on new project work.</span>
+            </span>
+          </label>
+          <div>
+            <label for="settings-booking-url" class="block text-xs font-semibold text-slate-300 mb-1.5">Calendar Booking URL</label>
+            <input type="url" id="settings-booking-url" maxlength="2048" placeholder="https://calendly.com/your-name/discovery-call" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+            <p class="mt-1.5 text-[11px] text-slate-500">Use an HTTPS link (Calendly, Cal.com, Google Calendar appointment schedule, etc.). Leave blank to direct visitors to the contact form.</p>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-5 space-y-3">
+          <div>
+            <h4 class="text-sm font-bold text-white">Résumé</h4>
+            <p class="mt-1 text-xs text-slate-400">Upload a PDF résumé (up to 10 MB). The latest saved version is offered from your homepage and navigation.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <label for="settings-resume-file" class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700">Choose PDF</label>
+            <input type="file" id="settings-resume-file" accept="application/pdf,.pdf" class="sr-only">
+            <span id="settings-resume-filename" class="text-xs text-slate-400">No résumé selected.</span>
+            <a id="settings-resume-current" class="hidden text-xs font-semibold text-indigo-300 underline" target="_blank" rel="noopener noreferrer">View current résumé</a>
+            <button type="button" id="settings-resume-remove" class="hidden rounded-lg border border-slate-700 px-3 py-2 text-xs text-rose-300 hover:bg-slate-900">Remove résumé</button>
+          </div>
+          <p id="settings-resume-status" class="text-xs text-slate-400" role="status" aria-live="polite"></p>
+          <input type="hidden" id="settings-resume-url">
+        </div>
+
+        <div class="profile-photo-setting flex flex-col sm:flex-row sm:items-center gap-4 pt-2">
+          <img id="settings-author-photo-preview" src="/favicon.jpg" alt="Author profile photo preview" class="h-20 w-20 rounded-full object-cover border border-slate-700">
+          <div class="min-w-0 flex-1 space-y-2">
+            <label for="settings-author-photo-url" class="block text-xs font-semibold text-slate-300">Article Author Photo</label>
+            <input type="text" id="settings-author-photo-url" placeholder="Photo data is stored with website settings" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+            <label for="settings-author-photo-file" class="inline-flex min-h-11 items-center justify-center px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-700 cursor-pointer">Upload photo</label>
+            <input type="file" id="settings-author-photo-file" accept="image/jpeg,image/png,image/webp" class="hidden">
+          </div>
+        </div>
+
         <!-- Social Media Profiles -->
         <div class="pt-2 space-y-3">
           <span class="text-[11px] font-mono uppercase text-slate-400 font-semibold">Social Media Channels</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="settings-social-github" class="block text-[11px] text-slate-400 mb-1">GitHub URL</label>
-              <input type="url" id="settings-social-github" placeholder="https://github.com/..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white">
+              <label for="settings-social-facebook" class="block text-[11px] text-slate-400 mb-1">Facebook URL</label>
+              <input type="url" id="settings-social-facebook" placeholder="https://facebook.com/your-profile" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white">
             </div>
 
             <div>
-              <label for="settings-social-linkedin" class="block text-[11px] text-slate-400 mb-1">LinkedIn URL</label>
-              <input type="url" id="settings-social-linkedin" placeholder="https://linkedin.com/in/..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white">
+              <label for="settings-social-instagram" class="block text-[11px] text-slate-400 mb-1">Instagram URL</label>
+              <input type="url" id="settings-social-instagram" placeholder="https://instagram.com/your-profile" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white">
             </div>
 
             <div>
-              <label for="settings-social-twitter" class="block text-[11px] text-slate-400 mb-1">X / Twitter URL</label>
+              <label for="settings-social-tiktok" class="block text-[11px] text-slate-400 mb-1">TikTok URL</label>
+              <input type="url" id="settings-social-tiktok" placeholder="https://www.tiktok.com/@your-profile" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white">
+            </div>
+
+            <div>
+              <label for="settings-social-twitter" class="block text-[11px] text-slate-400 mb-1">X URL</label>
               <input type="url" id="settings-social-twitter" placeholder="https://x.com/..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white">
             </div>
 

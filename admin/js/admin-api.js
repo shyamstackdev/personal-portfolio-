@@ -60,6 +60,41 @@ async function uploadAdminFile(file) {
   return res.url;
 }
 
+async function uploadAdminFileInChunks(file, onProgress = () => {}) {
+  const maxFileSize = 25 * 1024 * 1024;
+  const chunkSize = 4 * 1024 * 1024;
+  if (file.size > maxFileSize) {
+    throw new Error('Image exceeds the 25 MB upload limit.');
+  }
+
+  const uploadId = crypto.randomUUID();
+  const totalChunks = Math.ceil(file.size / chunkSize);
+  let result;
+
+  for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex += 1) {
+    const start = chunkIndex * chunkSize;
+    const chunk = file.slice(start, Math.min(start + chunkSize, file.size), file.type);
+    const formData = new FormData();
+    formData.append('chunk', chunk, file.name);
+    formData.append('uploadId', uploadId);
+    formData.append('chunkIndex', String(chunkIndex));
+    formData.append('totalChunks', String(totalChunks));
+    formData.append('fileName', file.name);
+    formData.append('fileSize', String(file.size));
+
+    result = await adminFetch('/api/upload/chunk', {
+      method: 'POST',
+      body: formData
+    });
+    onProgress(Math.round(((chunkIndex + 1) / totalChunks) * 100));
+  }
+
+  if (!result?.complete || !result.url) {
+    throw new Error('Image upload did not complete.');
+  }
+  return result.url;
+}
+
 // Toast notification helper
 function showAdminToast(message, type = 'info', duration = 3500) {
   let container = document.getElementById('admin-toast-container');

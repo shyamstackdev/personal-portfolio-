@@ -83,9 +83,9 @@ async function loadAdminComments() {
           <p class="text-xs text-slate-200 line-clamp-2">${escapeHtml(c.comment_text)}</p>
         </td>
 
-        <!-- Blog Title -->
+        <!-- Article Title -->
         <td class="px-6 py-4 max-w-xs">
-          <a href="/blog-detail.html?slug=${escapeHtml(c.blog_slug || '')}" target="_blank" class="text-xs font-semibold text-indigo-400 hover:underline line-clamp-1">
+          <a href="/articles/${encodeURIComponent(c.blog_slug || '')}" target="_blank" class="text-xs font-semibold text-indigo-400 hover:underline line-clamp-1">
             ${escapeHtml(c.blog_title || 'Article')}
           </a>
         </td>

@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const db = require('../config/database');
+const { findBlogByIdentifier } = require('./blogLookup');
 
 /**
  * Increment blog view with strict anti-cheat duplicate protection
@@ -10,23 +11,17 @@ async function incrementBlogView(req, res, next) {
     const { id } = req.params;
 
     // 1. Verify blog exists and is published
-    const blogResult = await db.query(
-      'SELECT id, view_count, status FROM blogs WHERE id = $1 OR slug = $1',
-      [id]
-    );
-
-    if (blogResult.rows.length === 0) {
+    const blog = await findBlogByIdentifier(id);
+    if (!blog) {
       return res.status(404).json({
         success: false,
-        message: 'Blog not found.'
+        message: 'Article not found.'
       });
     }
-
-    const blog = blogResult.rows[0];
     if (blog.status !== 'published') {
       return res.status(400).json({
         success: false,
-        message: 'Views can only be counted on published blogs.'
+        message: 'Views can only be counted on published articles.'
       });
     }
 

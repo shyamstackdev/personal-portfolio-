@@ -10,6 +10,7 @@ router.get('/', blogController.getPublishedBlogs);
 router.get('/categories', blogController.getCategories);
 router.get('/tags', blogController.getTags);
 router.get('/slug/:slug', blogController.getBlogBySlug);
+router.post('/admin/categories', authenticateAdmin, blogController.createCategory);
 
 // View Counter route (Anti-cheat duplicate view protected)
 router.post('/:id/view', viewCounterLimiter, viewCounterController.incrementBlogView);

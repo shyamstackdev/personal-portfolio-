@@ -8,12 +8,41 @@ const commentController = require('../controllers/commentController');
 const serviceController = require('../controllers/serviceController');
 const contactController = require('../controllers/contactController');
 const settingsController = require('../controllers/settingsController');
+const projectController = require('../controllers/projectController');
+const testimonialController = require('../controllers/testimonialController');
+const albumController = require('../controllers/albumController');
+const analyticsController = require('../controllers/analyticsController');
+const aiAssistantController = require('../controllers/aiAssistantController');
+const adminUserController = require('../controllers/adminUserController');
 
 // All routes in adminRouter require admin authentication
 router.use(authenticateAdmin);
 
+// User management
+router.get('/users/stats', adminUserController.getUserStats);
+router.get('/users', adminUserController.listUsers);
+router.get('/users/:id', adminUserController.getUser);
+router.patch('/users/:id/status', adminUserController.updateUserStatus);
+router.delete('/users/:id', adminUserController.deleteUser);
+
 // Dashboard
 router.get('/dashboard', dashboardController.getDashboardStats);
+router.get('/analytics', analyticsController.getEventSummary);
+
+// AI behavior, knowledge retrieval, and instruction management
+router.get('/ai', aiAssistantController.getAdminData);
+router.get('/ai/documents/:id', aiAssistantController.getDocument);
+router.put('/ai/configuration', aiAssistantController.saveConfiguration);
+router.post('/ai/preview', aiAssistantController.preview);
+router.post('/ai/documents', aiAssistantController.saveDocument);
+router.put('/ai/documents/:id', aiAssistantController.saveDocument);
+router.patch('/ai/documents/:id/status', aiAssistantController.toggleDocument);
+router.delete('/ai/documents/:id', aiAssistantController.deleteDocument);
+router.post('/ai/instructions', aiAssistantController.saveInstruction);
+router.put('/ai/instructions/:id', aiAssistantController.saveInstruction);
+router.patch('/ai/instructions/:id/status', aiAssistantController.toggleInstruction);
+router.delete('/ai/instructions/:id', aiAssistantController.deleteInstruction);
+router.get('/ai/instructions/:id/history', aiAssistantController.getInstructionHistory);
 
 // Blogs
 router.get('/blogs', blogController.getAdminBlogs);
@@ -22,6 +51,23 @@ router.post('/blogs', blogController.createBlog);
 router.put('/blogs/:id', blogController.updateBlog);
 router.delete('/blogs/:id', blogController.deleteBlog);
 router.patch('/blogs/:id/status', blogController.changeBlogStatus);
+
+// Projects
+router.get('/projects', projectController.getAdminProjects);
+router.post('/projects', projectController.createProject);
+router.put('/projects/:id', projectController.updateProject);
+router.delete('/projects/:id', projectController.deleteProject);
+
+// Testimonials
+router.get('/testimonials', testimonialController.getAdminTestimonials);
+router.patch('/testimonials/:id/status', testimonialController.updateTestimonialStatus);
+router.delete('/testimonials/:id', testimonialController.deleteTestimonial);
+
+// Album
+router.get('/album', albumController.getAdminPhotos);
+router.post('/album', albumController.createPhoto);
+router.put('/album/:id', albumController.updatePhoto);
+router.delete('/album/:id', albumController.deletePhoto);
 
 // Comments
 router.get('/comments', commentController.getAdminComments);

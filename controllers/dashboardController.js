@@ -23,14 +23,14 @@ async function getDashboardStats(req, res, next) {
 
     const servicesStats = await db.query(`
       SELECT COUNT(*) AS total_services,
-             COUNT(CASE WHEN is_active = 1 OR is_active = true THEN 1 END) AS active_services
+              COUNT(CASE WHEN is_active = true THEN 1 END) AS active_services
       FROM services
     `);
 
     const messagesStats = await db.query(`
       SELECT 
         COUNT(*) AS total_messages,
-        COUNT(CASE WHEN is_read = 0 OR is_read = false THEN 1 END) AS unread_messages
+        COUNT(CASE WHEN is_read = false THEN 1 END) AS unread_messages
       FROM contact_messages
     `);
 

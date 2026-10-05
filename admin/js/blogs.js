@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-async function loadCategories() {
+async function loadCategories(selectedCategoryId = null) {
   try {
     const res = await adminFetch('/api/blogs/categories');
     if (res.success && res.data) {
@@ -34,6 +34,7 @@ async function loadCategories() {
       if (select) {
         select.innerHTML = `<option value="">Select Category (Optional)</option>` +
           categoriesList.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+        select.value = selectedCategoryId || categoriesList.find(category => category.slug === 'general')?.id || '';
       }
     }
   } catch (err) {
@@ -66,7 +67,7 @@ async function loadAdminBlogs() {
   const pagination = document.getElementById('admin-blogs-pagination');
   if (!tbody) return;
 
-  tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-slate-400"><span class="spinner mr-2"></span> Loading blogs...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-slate-400"><span class="spinner mr-2"></span> Loading articles...</td></tr>`;
 
   try {
     const params = new URLSearchParams({
@@ -78,7 +79,7 @@ async function loadAdminBlogs() {
 
     const res = await adminFetch(`/api/admin/blogs?${params.toString()}`);
     if (!res.success || !res.data || res.data.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-slate-500 text-sm">No blogs found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-slate-500 text-sm">No articles found.</td></tr>`;
       if (pagination) pagination.innerHTML = '';
       return;
     }
@@ -88,7 +89,7 @@ async function loadAdminBlogs() {
         <!-- Title & Slug -->
         <td class="px-6 py-4">
           <div class="font-bold text-white max-w-xs truncate">${escapeHtml(b.title)}</div>
-          <div class="text-[11px] font-mono text-slate-500 truncate">/blog/${escapeHtml(b.slug)}</div>
+          <div class="text-[11px] font-mono text-slate-500 truncate">/articles/${escapeHtml(b.slug)}</div>
         </td>
 
         <!-- Status Badge -->
@@ -129,7 +130,7 @@ async function loadAdminBlogs() {
         <td class="px-6 py-4 text-right">
           <div class="flex items-center justify-end gap-2">
             ${b.status === 'published' ? `
-              <a href="/blog-detail.html?slug=${escapeHtml(b.slug)}" target="_blank" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" title="Preview Live">
+              <a href="/articles/${encodeURIComponent(b.slug)}" target="_blank" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" title="Preview Live">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
               </a>
             ` : ''}
@@ -191,12 +192,53 @@ function setupEventListeners() {
   document.getElementById('close-blog-modal-btn')?.addEventListener('click', closeBlogModal);
   document.getElementById('cancel-blog-btn')?.addEventListener('click', closeBlogModal);
 
+  const openCategoryButton = document.getElementById('open-category-create-btn');
+  const categoryControls = document.getElementById('category-create-controls');
+  const categoryNameInput = document.getElementById('new-category-name');
+  const categoryError = document.getElementById('category-create-error');
+  openCategoryButton?.addEventListener('click', () => {
+    categoryControls.classList.remove('hidden');
+    openCategoryButton.setAttribute('aria-expanded', 'true');
+    categoryError.hidden = true;
+    categoryNameInput.focus();
+  });
+  document.getElementById('cancel-category-create-btn')?.addEventListener('click', () => {
+    categoryControls.classList.add('hidden');
+    openCategoryButton.setAttribute('aria-expanded', 'false');
+    categoryNameInput.value = '';
+    categoryError.hidden = true;
+  });
+  document.getElementById('create-category-btn')?.addEventListener('click', createNewCategory);
+  categoryNameInput?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      createNewCategory();
+    }
+  });
+
   // Auto-slug generator button
   document.getElementById('auto-slug-btn')?.addEventListener('click', () => {
     const title = document.getElementById('blog-input-title').value.trim();
     if (title) {
       document.getElementById('blog-input-slug').value = slugify(title);
     }
+  });
+
+  document.getElementById('generate-seo-title-btn')?.addEventListener('click', () => {
+    const title = document.getElementById('blog-input-title').value.trim();
+    if (title) {
+      document.getElementById('blog-input-seo-title').value = title;
+    }
+  });
+
+  document.getElementById('generate-seo-desc-btn')?.addEventListener('click', () => {
+    const excerpt = document.getElementById('blog-input-excerpt').value.trim();
+    const content = document.getElementById('blog-input-content').value;
+    const plainContent = content.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
+    const description = excerpt || plainContent;
+    document.getElementById('blog-input-seo-desc').value = description.length > 160
+      ? `${description.slice(0, 157).trimEnd()}...`
+      : description;
   });
 
   // Image Upload File Input
@@ -224,6 +266,41 @@ function setupEventListeners() {
   // Form Submission
   const form = document.getElementById('blog-editor-form');
   form?.addEventListener('submit', handleBlogSave);
+}
+
+async function createNewCategory() {
+  const nameInput = document.getElementById('new-category-name');
+  const error = document.getElementById('category-create-error');
+  const submitButton = document.getElementById('create-category-btn');
+  const openButton = document.getElementById('open-category-create-btn');
+  const controls = document.getElementById('category-create-controls');
+  const name = nameInput.value.trim();
+  if (!name) {
+    error.textContent = 'Enter a category name.';
+    error.hidden = false;
+    nameInput.focus();
+    return;
+  }
+
+  submitButton.disabled = true;
+  error.hidden = true;
+  try {
+    const response = await adminFetch('/api/blogs/admin/categories', {
+      method: 'POST',
+      body: { name }
+    });
+    await loadCategories(response.data.id);
+    nameInput.value = '';
+    controls.classList.add('hidden');
+    openButton.setAttribute('aria-expanded', 'false');
+    showAdminToast(`Category "${response.data.name}" created.`, 'success');
+  } catch (requestError) {
+    error.textContent = requestError.message;
+    error.hidden = false;
+    nameInput.focus();
+  } finally {
+    submitButton.disabled = false;
+  }
 }
 
 function updateImagePreview(url) {
@@ -261,10 +338,10 @@ async function openBlogModal(blogId = null) {
         document.getElementById('blog-input-title').value = b.title || '';
         document.getElementById('blog-input-slug').value = b.slug || '';
         document.getElementById('blog-input-category').value = b.category_id || '';
-        document.getElementById('blog-input-author').value = b.author_name || 'Alex Morgan';
+        document.getElementById('blog-input-author').value = b.author_name || 'Ghanashyam Budhathoki';
         document.getElementById('blog-input-status').value = b.status || 'draft';
         document.getElementById('blog-input-excerpt').value = b.excerpt || '';
-        document.getElementById('blog-input-content').value = b.content || '';
+        document.getElementById('blog-input-content').value = articleContentToPlainText(b.content || '');
         document.getElementById('blog-input-image-url').value = b.featured_image || '';
         document.getElementById('blog-input-seo-title').value = b.seo_title || '';
         document.getElementById('blog-input-seo-desc').value = b.seo_description || '';
@@ -277,13 +354,14 @@ async function openBlogModal(blogId = null) {
         }
       }
     } catch (err) {
-      showAdminToast(`Error loading blog: ${err.message}`, 'error');
+      showAdminToast(`Error loading article: ${err.message}`, 'error');
       return;
     }
   } else {
     heading.textContent = 'Create New Article';
     document.getElementById('edit-blog-id').value = '';
-    document.getElementById('blog-input-author').value = 'Alex Morgan';
+    document.getElementById('blog-input-category').value = categoriesList.find(category => category.slug === 'general')?.id || '';
+    document.getElementById('blog-input-author').value = 'Ghanashyam Budhathoki';
     document.getElementById('blog-input-status').value = 'draft';
   }
 
@@ -387,6 +465,21 @@ function slugify(text) {
     .replace(/\-\-+/g, '-')
     .replace(/^-+/, '')
     .replace(/-+$/, '');
+}
+
+function articleContentToPlainText(content) {
+  const parsed = new DOMParser().parseFromString(String(content), 'text/html');
+  parsed.querySelectorAll('script, style').forEach(element => element.remove());
+  parsed.querySelectorAll('br').forEach(element => element.replaceWith('\n'));
+  parsed.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, div').forEach(element => {
+    element.append(document.createTextNode('\n\n'));
+  });
+
+  return parsed.body.textContent
+    .replace(/\u00a0/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 window.goToBlogPage = (p) => {

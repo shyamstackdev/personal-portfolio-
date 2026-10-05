@@ -9,6 +9,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "build": "npm run build:css",
+    "build:css": "tailwindcss -c tailwind.config.js -i ./tailwind.input.css -o ./public/css/tailwind.css --minify",
     "test": "node test/api.test.js"
   },
   "keywords": [],
@@ -27,5 +29,8 @@
     "multer": "^2.3.0",
     "pg": "^8.23.0",
     "validator": "^13.15.35"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
   }
 }

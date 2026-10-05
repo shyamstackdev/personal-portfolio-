@@ -121,7 +121,7 @@ async function getBlogBySlug(req, res, next) {
     if (result.rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: 'Blog post not found or not currently published.'
+        message: 'Article not found or not currently published.'
       });
     }
 
@@ -175,6 +175,40 @@ async function getCategories(req, res, next) {
     res.json({
       success: true,
       data: result.rows
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/blogs/admin/categories
+async function createCategory(req, res, next) {
+  try {
+    const name = String(req.body.name || '').trim();
+    const description = String(req.body.description || '').trim();
+
+    if (!name || name.length > 100) {
+      return res.status(400).json({ success: false, message: 'Category name must be between 1 and 100 characters.' });
+    }
+
+    const slug = slugify(name);
+    if (!slug) {
+      return res.status(400).json({ success: false, message: 'Category name must contain letters or numbers.' });
+    }
+
+    const existing = await db.query('SELECT id FROM categories WHERE slug = $1', [slug]);
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ success: false, message: 'A category with this name already exists.' });
+    }
+
+    const result = await db.query(
+      'INSERT INTO categories (name, slug, description) VALUES ($1, $2, $3) RETURNING id',
+      [name, slug, description || null]
+    );
+
+    res.status(201).json({
+      success: true,
+      data: { id: result.rows[0]?.id || result.lastInsertRowid, name, slug, description }
     });
   } catch (err) {
     next(err);
@@ -277,7 +311,7 @@ async function getAdminBlogById(req, res, next) {
     const { id } = req.params;
     const result = await db.query('SELECT * FROM blogs WHERE id = $1', [id]);
     if (result.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Blog not found' });
+      return res.status(404).json({ success: false, message: 'Article not found' });
     }
     const blog = result.rows[0];
 
@@ -346,7 +380,7 @@ async function createBlog(req, res, next) {
         content,
         featured_image || null,
         category_id ? parseInt(category_id, 10) : null,
-        author_name || 'Admin',
+        author_name || 'Ghanashyam Budhathoki',
         blogStatus,
         seo_title || title,
         seo_description || excerpt || '',
@@ -365,7 +399,7 @@ async function createBlog(req, res, next) {
 
     res.status(201).json({
       success: true,
-      message: 'Blog created successfully',
+      message: 'Article created successfully',
       blog_id: blogId,
       slug: finalSlug
     });
@@ -394,7 +428,7 @@ async function updateBlog(req, res, next) {
 
     const existing = await db.query('SELECT * FROM blogs WHERE id = $1', [id]);
     if (existing.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Blog not found' });
+      return res.status(404).json({ success: false, message: 'Article not found' });
     }
     const current = existing.rows[0];
 
@@ -453,7 +487,7 @@ async function updateBlog(req, res, next) {
 
     res.json({
       success: true,
-      message: 'Blog updated successfully',
+      message: 'Article updated successfully',
       slug: finalSlug
     });
   } catch (err) {
@@ -467,11 +501,11 @@ async function deleteBlog(req, res, next) {
     const { id } = req.params;
     const result = await db.query('DELETE FROM blogs WHERE id = $1', [id]);
     if (result.rowCount === 0) {
-      return res.status(404).json({ success: false, message: 'Blog not found' });
+      return res.status(404).json({ success: false, message: 'Article not found' });
     }
     res.json({
       success: true,
-      message: 'Blog deleted successfully'
+      message: 'Article deleted successfully'
     });
   } catch (err) {
     next(err);
@@ -490,7 +524,7 @@ async function changeBlogStatus(req, res, next) {
 
     const currentResult = await db.query('SELECT published_at FROM blogs WHERE id = $1', [id]);
     if (currentResult.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Blog not found' });
+      return res.status(404).json({ success: false, message: 'Article not found' });
     }
 
     let publishedAt = currentResult.rows[0].published_at;
@@ -506,7 +540,7 @@ async function changeBlogStatus(req, res, next) {
 
     res.json({
       success: true,
-      message: `Blog status changed to ${status}`
+      message: `Article status changed to ${status}`
     });
   } catch (err) {
     next(err);
@@ -517,6 +551,7 @@ module.exports = {
   getPublishedBlogs,
   getBlogBySlug,
   getCategories,
+  createCategory,
   getTags,
   getAdminBlogs,
   getAdminBlogById,

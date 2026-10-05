@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Recommendations from people who have worked with Ghanashyam Budhathoki.">
+  <title>Testimonials | Ghanashyam Budhathoki</title>
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('portfolio-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+  <div id="site-header"></div>
+  <main id="main-content" class="flex-grow py-16 sm:py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <header class="max-w-3xl mb-12" data-scroll-reveal>
+        <p class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">Kind words</p>
+        <h1 class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight mt-3">Testimonials</h1>
+        <p class="text-lg text-slate-400 mt-4">Feedback from collaborators and clients.</p>
+      </header>
+      <div id="testimonials-list" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-20" aria-live="polite">
+        <p class="text-slate-500">Loading testimonials…</p>
+      </div>
+      <section class="max-w-3xl rounded-2xl glass-panel border border-slate-800 p-6 sm:p-10" data-scroll-reveal>
+        <h2 class="text-2xl font-bold text-white">Share your experience</h2>
+        <p class="text-sm text-slate-400 mt-2 mb-6">Submissions are reviewed before they appear publicly.</p>
+        <form id="testimonial-form" class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <label class="block text-sm text-slate-300">Your name *
+              <input name="author_name" required minlength="2" maxlength="100" autocomplete="name" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3">
+            </label>
+            <label class="block text-sm text-slate-300">Email (not shown publicly) *
+              <input name="author_email" type="email" required autocomplete="email" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3">
+            </label>
+            <label class="block text-sm text-slate-300">Role
+              <input name="author_role" maxlength="150" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3">
+            </label>
+            <label class="block text-sm text-slate-300">Company
+              <input name="company" maxlength="150" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3">
+            </label>
+          </div>
+          <label class="block text-sm text-slate-300">Your testimonial *
+            <textarea name="content" required minlength="10" maxlength="2000" rows="5" class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3"></textarea>
+          </label>
+          <p id="testimonial-form-status" role="status" aria-live="polite" class="text-sm"></p>
+          <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-500">Submit for review</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/components.js"></script>
+  <script src="/js/scroll-reveal.js"></script>
+  <script src="/js/testimonials.js"></script>
+</body>
+</html>
