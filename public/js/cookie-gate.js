@@ -459,21 +459,30 @@
         statusMsg.textContent = 'Verification successful! Human verified.';
         statusMsg.className = 'captcha-status-msg success';
 
-        // Animate Checkbox
+        // Visually confirm verification state
         robotBox.classList.remove('spinning');
         robotBox.classList.add('checked');
         robotBox.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>';
         robotCard.classList.add('is-active');
-        robotLabel.textContent = 'Verification passed: I am human';
+        robotLabel.innerHTML = 'Verification passed: <strong style="color: #34d399;">I am human</strong>';
         wrapper.classList.add('verified');
 
-        // Hide challenge panel smoothly
+        // Confirm step 1 visually
+        const step1Badge = overlay.querySelector('#captchaSection .gate-step-number');
+        if (step1Badge) {
+          step1Badge.classList.add('checked');
+          step1Badge.textContent = '✓';
+        }
+
+        // Smoothly collapse challenge panel without layout break
+        challengePanel.classList.add('is-collapsed');
         setTimeout(() => {
           challengePanel.style.display = 'none';
-        }, 500);
+        }, 400);
 
-        // Enable Accept Cookies Button
+        // Enable Accept Cookies Button with gentle ready pulse
         acceptBtn.disabled = false;
+        acceptBtn.classList.add('pulse-ready');
         acceptBtn.focus();
       } else {
         // Incorrect
@@ -497,6 +506,7 @@
     // Clicking Robot Checkbox Card
     robotCard.addEventListener('click', () => {
       if (!isCaptchaSolved) {
+        challengePanel.classList.remove('is-collapsed');
         challengePanel.style.display = 'block';
         input.focus();
       }
@@ -518,6 +528,8 @@
         return;
       }
 
+      acceptBtn.classList.remove('pulse-ready');
+
       const functional = overlay.querySelector('#chkCookieFunctional')?.checked ?? true;
       const analytics = overlay.querySelector('#chkCookieAnalytics')?.checked ?? true;
 
@@ -533,7 +545,11 @@
         overlay.remove();
         document.body.classList.remove('cookie-gate-locked');
         showPreferencesTrigger();
-        showToast('✓ Preferences saved. Welcome to the portfolio!');
+        if (!isManageMode) {
+          showWelcomeGreeting();
+        } else {
+          showToast('✓ Preferences saved');
+        }
       }, 350);
     });
 
@@ -679,6 +695,79 @@
     });
 
     document.body.appendChild(trigger);
+  }
+
+  const GREETING_SHOWN_KEY = 'portfolio_greeting_shown';
+
+  // Display friendly welcome greeting for exactly 10 seconds
+  function showWelcomeGreeting() {
+    if (sessionStorage.getItem(GREETING_SHOWN_KEY)) {
+      return;
+    }
+    sessionStorage.setItem(GREETING_SHOWN_KEY, 'true');
+
+    // Remove any previous instance if exists
+    const existing = document.getElementById('portfolioWelcomeGreeting');
+    if (existing) existing.remove();
+
+    const greeting = document.createElement('aside');
+    greeting.id = 'portfolioWelcomeGreeting';
+    greeting.className = 'portfolio-welcome-greeting';
+    greeting.setAttribute('role', 'status');
+    greeting.setAttribute('aria-live', 'polite');
+
+    greeting.innerHTML = `
+      <div class="welcome-greeting-inner">
+        <div class="welcome-greeting-icon" aria-hidden="true">👋</div>
+        <div class="welcome-greeting-content">
+          <div class="welcome-greeting-header">
+            <h4 class="welcome-greeting-title">Welcome! 👋</h4>
+            <button type="button" id="btnCloseWelcomeGreeting" class="welcome-greeting-close" aria-label="Dismiss greeting">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <p class="welcome-greeting-body">
+            Glad to have you here. Thanks for stopping by and taking a moment to explore. Feel free to look around, discover what’s available, and make yourself at home. I hope you enjoy the experience!
+          </p>
+        </div>
+      </div>
+      <div class="welcome-greeting-countdown" aria-hidden="true">
+        <div class="welcome-greeting-progress"></div>
+      </div>
+    `;
+
+    document.body.appendChild(greeting);
+
+    let isDismissed = false;
+    let dismissTimer = null;
+    let removeTimer = null;
+
+    function dismissGreeting() {
+      if (isDismissed) return;
+      isDismissed = true;
+      if (dismissTimer) clearTimeout(dismissTimer);
+      if (removeTimer) clearTimeout(removeTimer);
+
+      greeting.classList.add('greeting-dismissing');
+      setTimeout(() => {
+        greeting.remove();
+      }, 450);
+    }
+
+    const closeBtn = greeting.querySelector('#btnCloseWelcomeGreeting');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', dismissGreeting);
+    }
+
+    // Auto dismiss after exactly 10 seconds:
+    // fade-out begins at 9,550ms, element removed at 10,000ms.
+    dismissTimer = setTimeout(() => {
+      greeting.classList.add('greeting-dismissing');
+    }, 9550);
+
+    removeTimer = setTimeout(() => {
+      greeting.remove();
+    }, 10000);
   }
 
   // Toast Notification
