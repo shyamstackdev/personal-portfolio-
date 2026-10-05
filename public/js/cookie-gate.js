@@ -392,7 +392,7 @@
     const instructions = overlay.querySelector('#challengeInstructions');
 
     // Fresh captcha generation
-    function refreshCaptcha() {
+    function refreshCaptcha(shouldFocus = false) {
       if (activeChallengeType === 'visual') {
         currentCaptchaText = generateCaptchaText();
         canvas.style.display = 'block';
@@ -413,15 +413,17 @@
       }
       statusMsg.className = 'captcha-status-msg';
       statusMsg.style.display = 'none';
-      input.focus();
+      if (shouldFocus) {
+        input.focus();
+      }
     }
 
-    refreshCaptcha();
+    refreshCaptcha(false);
 
     // Refresh button
     refreshBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      refreshCaptcha();
+      refreshCaptcha(true);
     });
 
     // Audio button
@@ -439,7 +441,7 @@
       e.stopPropagation();
       activeChallengeType = activeChallengeType === 'visual' ? 'math' : 'visual';
       toggleTypeBtn.textContent = activeChallengeType === 'visual' ? 'Switch to Math Challenge' : 'Switch to Visual Code';
-      refreshCaptcha();
+      refreshCaptcha(true);
     });
 
     // Verify submission
@@ -607,21 +609,23 @@
 
   // Legal Preview Modal inside the Gate
   async function openLegalPreview(overlay, slug) {
-    const existing = overlay.querySelector('.gate-legal-modal-backdrop');
+    const existing = document.querySelector('.gate-legal-modal-backdrop');
     if (existing) existing.remove();
 
-    const title = slug === 'privacy' ? 'Privacy Policy' : 'Terms of Usage';
+    const isPrivacy = slug.includes('privacy');
+    const title = isPrivacy ? 'Privacy Policy' : 'Terms of Usage';
+    const apiSlug = isPrivacy ? 'privacy-policy' : 'terms-of-use';
     const preview = document.createElement('div');
     preview.className = 'gate-legal-modal-backdrop';
     preview.innerHTML = `
       <div class="gate-legal-modal-card">
         <div class="gate-legal-modal-header">
-          <h3 class="font-bold text-white text-sm flex items-center gap-2">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <h3 class="font-bold text-white text-base flex items-center gap-2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
             ${title}
           </h3>
-          <button type="button" id="btnCloseLegalPreview" class="text-slate-400 hover:text-white p-1">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          <button type="button" id="btnCloseLegalPreview" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors" aria-label="Close document">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
         </div>
         <div class="gate-legal-modal-body" id="legalPreviewBody">
@@ -630,26 +634,26 @@
       </div>
     `;
 
-    overlay.querySelector('.cookie-gate-card').appendChild(preview);
+    document.body.appendChild(preview);
 
     preview.querySelector('#btnCloseLegalPreview').addEventListener('click', () => {
       preview.remove();
     });
 
     try {
-      const res = await fetch(`/api/legal/${slug}`);
+      const res = await fetch(`/api/legal/${apiSlug}`);
       const data = await res.json();
       const body = preview.querySelector('#legalPreviewBody');
       if (data.success && data.data?.content) {
         body.innerHTML = data.data.content;
       } else {
         body.innerHTML = `
-          <p>We use essential cookies strictly necessary for authentication and site security. You can read the complete policy at <a href="/${slug}" target="_blank" class="text-indigo-400 underline">/${slug}</a>.</p>
+          <p>Please view the full policy at <a href="/${isPrivacy ? 'privacy' : 'terms'}" target="_blank" class="text-indigo-400 underline">/${isPrivacy ? 'privacy' : 'terms'}</a>.</p>
         `;
       }
     } catch (e) {
       preview.querySelector('#legalPreviewBody').innerHTML = `
-        <p>Please visit <a href="/${slug}" target="_blank" class="text-indigo-400 underline">/${slug}</a> in a new tab to view the complete documentation.</p>
+        <p>Please visit <a href="/${isPrivacy ? 'privacy' : 'terms'}" target="_blank" class="text-indigo-400 underline">/${isPrivacy ? 'privacy' : 'terms'}</a> to view the complete documentation.</p>
       `;
     }
   }
@@ -735,8 +739,15 @@
     ensureStylesLoaded();
 
     const consent = getStoredConsent();
+    const isLegalPage = window.location.pathname.includes('/privacy') || window.location.pathname.includes('/terms');
 
     if (!consent) {
+      if (isLegalPage) {
+        // Do NOT lock the screen or block reading of the privacy policy and terms!
+        // User is directly reading the policy without obstruction.
+        showPreferencesTrigger();
+        return;
+      }
       // New user or unverified: display the barrier and block access immediately
       showBarrierModal(false);
     } else {
