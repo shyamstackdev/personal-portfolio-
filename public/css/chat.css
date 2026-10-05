@@ -366,8 +366,8 @@ html {
 }
 
 .message-avatar {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -378,14 +378,26 @@ html {
 }
 
 .message-avatar.bot {
-  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  background: linear-gradient(135deg, #4f46e5, #6366f1);
   color: white;
-  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
+  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  box-shadow: 0 2px 12px rgba(99, 102, 241, 0.45);
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  font-size: 0.9rem;
+}
+
+.message-avatar.bot i {
+  font-size: 0.9rem !important;
+  line-height: 1;
 }
 
 .message-avatar.user-av {
   background: linear-gradient(135deg, #6366f1, #a855f7);
   color: white;
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
 .message-content-wrapper {

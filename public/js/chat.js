@@ -55,6 +55,10 @@
   const authPromptModal = document.getElementById('authPromptModal');
   const btnCancelAuthPrompt = document.getElementById('btnCancelAuthPrompt');
 
+  const logoutModal = document.getElementById('logoutModal');
+  const btnCancelLogout = document.getElementById('btnCancelLogout');
+  const btnConfirmLogout = document.getElementById('btnConfirmLogout');
+
   // --- Init ---
   document.addEventListener('DOMContentLoaded', () => {
     // Force close all modals on initial boot
@@ -185,7 +189,13 @@
     if (userEmail) userEmail.textContent = user.email || '';
   }
 
-  async function handleLogout() {
+  function handleLogout() {
+    // Show confirmation/reminder modal instead of immediately logging out
+    openModal(logoutModal);
+  }
+
+  async function performLogout() {
+    closeModal(logoutModal);
     try {
       await fetch('/api/user/auth/logout', { method: 'POST', credentials: 'include' });
     } catch (e) {
@@ -193,6 +203,8 @@
     }
     localStorage.removeItem('user_token');
     localStorage.removeItem('user_info');
+    currentConversationId = null;
+    conversations = [];
     setGuestMode();
   }
 
@@ -427,7 +439,7 @@
     } else {
       const parsedMarkdown = parseMarkdown(content);
       row.innerHTML = `
-        <div class="message-avatar bot"><i class="fa-solid fa-sparkles text-xs"></i></div>
+        <div class="message-avatar bot"><i class="fa-solid fa-robot"></i></div>
         <div class="message-content-wrapper">
           <div class="message-bubble">${parsedMarkdown}</div>
           <span class="message-time">${formattedTime}</span>
@@ -444,7 +456,7 @@
     row.id = 'typingIndicatorRow';
     row.className = 'message-row assistant';
     row.innerHTML = `
-      <div class="message-avatar bot"><i class="fa-solid fa-sparkles text-xs"></i></div>
+      <div class="message-avatar bot"><i class="fa-solid fa-robot"></i></div>
       <div class="message-content-wrapper">
         <div class="message-bubble">
           <div class="typing-indicator">
@@ -464,7 +476,7 @@
     if (indicator) indicator.remove();
   }
 
-  // --- Sending Message ---
+  // --- Sending Message (Streaming SSE) ---
   async function sendMessage(text) {
     const message = (text || messageInput.value || '').trim();
     if (!message || isSending) return;
@@ -515,13 +527,35 @@
     appendMessageToDOM('user', message, new Date().toISOString());
     scrollToBottom();
 
-    // Show AI typing loader
     isSending = true;
-    showTypingIndicator();
+
+    // Create AI bubble immediately (empty) — user sees it right away
+    const streamRow = document.createElement('div');
+    streamRow.className = 'message-row assistant';
+    streamRow.id = 'streamingRow';
+    streamRow.innerHTML = `
+      <div class="message-avatar bot"><i class="fa-solid fa-robot text-xs"></i></div>
+      <div class="message-content-wrapper">
+        <div class="message-bubble" id="streamingBubble">
+          <div class="typing-indicator">
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+          </div>
+        </div>
+        <span class="message-time" id="streamingTime"></span>
+      </div>
+    `;
+    chatMessages.appendChild(streamRow);
+    scrollToBottom();
+
+    const token = localStorage.getItem('user_token');
+    const bubbleEl = document.getElementById('streamingBubble');
+    let accumulated = '';
+    let firstChunk = true;
 
     try {
-      const token = localStorage.getItem('user_token');
-      const res = await fetch(`/api/user/conversations/${currentConversationId}/messages`, {
+      const response = await fetch(`/api/user/conversations/${currentConversationId}/messages/stream`, {
         method: 'POST',
         headers: {
           'Authorization': token ? `Bearer ${token}` : '',
@@ -531,43 +565,93 @@
         body: JSON.stringify({ message })
       });
 
-      removeTypingIndicator();
-
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || errorData.message || 'Failed to get AI response');
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.message || 'Failed to get AI response');
       }
 
-      const data = await res.json();
-      const aiMsg = data.aiMessage || (data.data && data.data.aiMessage);
-      
-      // Render AI answer
-      appendMessageToDOM('assistant', aiMsg.content, aiMsg.created_at || new Date().toISOString());
-      scrollToBottom();
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
 
-      // Check if title updated
-      const updatedConv = data.conversation || (data.data && data.data.conversation);
-      if (updatedConv && updatedConv.title) {
-        if (currentConversationTitle) currentConversationTitle.textContent = updatedConv.title;
-        const convInList = conversations.find(c => c.id === currentConversationId);
-        if (convInList) {
-          convInList.title = updatedConv.title;
-          renderConversationList(conversations);
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop(); // keep incomplete last line
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith('data:')) continue;
+          const raw = trimmed.slice(5).trim();
+          if (!raw) continue;
+
+          try {
+            const parsed = JSON.parse(raw);
+
+            // event: chunk — new token arrived
+            if (parsed.delta !== undefined) {
+              if (firstChunk) {
+                firstChunk = false;
+                if (bubbleEl) bubbleEl.innerHTML = ''; // clear typing dots
+              }
+              accumulated += parsed.delta;
+              // Live render markdown as chunks arrive
+              if (bubbleEl) {
+                bubbleEl.innerHTML = parseMarkdown(accumulated);
+                attachCopyCodeListeners(streamRow);
+              }
+              scrollToBottom();
+            }
+
+            // event: done — final metadata
+            if (parsed.aiMessage) {
+              const finalBubble = document.getElementById('streamingBubble');
+              const timeEl = document.getElementById('streamingTime');
+              if (finalBubble) {
+                finalBubble.innerHTML = parseMarkdown(parsed.aiMessage.content || accumulated);
+                attachCopyCodeListeners(streamRow);
+              }
+              if (timeEl) timeEl.textContent = formatTime(parsed.aiMessage.created_at || new Date().toISOString());
+              streamRow.id = '';
+
+              // Update conversation title if changed
+              if (parsed.conversation?.title) {
+                if (currentConversationTitle) currentConversationTitle.textContent = parsed.conversation.title;
+                const convInList = conversations.find(c => c.id === currentConversationId);
+                if (convInList) {
+                  convInList.title = parsed.conversation.title;
+                  renderConversationList(conversations);
+                }
+              }
+              scrollToBottom();
+            }
+
+            // event: error
+            if (parsed.message && !parsed.aiMessage && !parsed.delta) {
+              throw new Error(parsed.message);
+            }
+
+          } catch (parseErr) {
+            // Ignore JSON parse errors on partial chunks
+          }
         }
       }
 
     } catch (err) {
-      console.error('Send message error:', err);
-      removeTypingIndicator();
-      
-      // Render error message bubble with retry
+      console.error('Stream send message error:', err);
+      // Remove the streaming bubble and show error
+      document.getElementById('streamingRow')?.remove();
+
       const errRow = document.createElement('div');
       errRow.className = 'message-row assistant';
       errRow.innerHTML = `
         <div class="message-avatar bot" style="background:#ef4444;"><i class="fa-solid fa-triangle-exclamation text-xs"></i></div>
         <div class="message-content-wrapper">
           <div class="message-bubble" style="border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;">
-            <p>Sorry, I encountered an issue generating a response: <strong>${escapeHtml(err.message)}</strong></p>
+            <p>Sorry, I encountered an issue: <strong>${escapeHtml(err.message)}</strong></p>
             <button class="mt-2 text-xs px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-semibold border border-rose-500/30 transition-colors btn-retry-msg">Retry</button>
           </div>
         </div>
@@ -580,11 +664,10 @@
       scrollToBottom();
     } finally {
       isSending = false;
-      if (messageInput) {
-        messageInput.focus();
-      }
+      if (messageInput) messageInput.focus();
     }
   }
+
 
   // --- Robust Modal Management ---
   function openModal(modal) {
@@ -605,6 +688,7 @@
     closeModal(renameModal);
     closeModal(deleteModal);
     closeModal(authPromptModal);
+    closeModal(logoutModal);
   }
 
   function openAuthPromptModal() {
@@ -756,8 +840,15 @@
     btnToggleSidebar?.addEventListener('click', toggleMobileSidebar);
     mobileOverlay?.addEventListener('click', closeMobileSidebar);
 
-    // Logout
+    // Logout — opens confirmation modal
     btnLogout?.addEventListener('click', handleLogout);
+
+    // Logout Modal events
+    btnCancelLogout?.addEventListener('click', () => closeModal(logoutModal));
+    btnConfirmLogout?.addEventListener('click', performLogout);
+    logoutModal?.addEventListener('click', (e) => {
+      if (e.target === logoutModal) closeModal(logoutModal);
+    });
 
     // Prompt Chips in Welcome State
     document.querySelectorAll('.prompt-chip').forEach(chip => {
@@ -797,6 +888,7 @@
         }
       });
     });
+    // (logoutModal backdrop handled separately above)
   }
 
   function toggleMobileSidebar() {

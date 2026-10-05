@@ -13,6 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="stylesheet" href="/css/cookie-gate.css">
 
   <style>
     :root {
@@ -127,6 +128,78 @@
       color: #e2e8f0;
       background: rgba(255, 255, 255, 0.04);
     }
+    .legal-modal-content h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin-top: 1.25rem;
+      margin-bottom: 0.5rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid #1e293b;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .legal-modal-content h2:first-of-type { margin-top: 0; }
+    .legal-modal-content h3 {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-top: 1rem;
+      margin-bottom: 0.35rem;
+      overflow-wrap: anywhere;
+    }
+    .legal-modal-content p {
+      color: #cbd5e1;
+      font-size: 0.8125rem;
+      line-height: 1.75;
+      margin-bottom: 0.875rem;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .legal-modal-content ul {
+      list-style: none;
+      padding: 0;
+      margin-bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      overflow-wrap: anywhere;
+    }
+    .legal-modal-content li {
+      position: relative;
+      padding-left: 1.25rem;
+      color: #94a3b8;
+      font-size: 0.8rem;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .legal-modal-content li::before {
+      content: "";
+      position: absolute;
+      left: 0.25rem;
+      top: 0.6rem;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background-color: #6366f1;
+    }
+    .legal-modal-content strong { color: #f1f5f9; font-weight: 700; }
+    .legal-modal-content a {
+      color: #818cf8;
+      text-decoration: underline;
+      overflow-wrap: anywhere;
+      word-break: break-all;
+    }
+    .legal-modal-content code {
+      font-size: 0.78em;
+      padding: 0.15em 0.4em;
+      border-radius: 0.25rem;
+      background: #0f172a;
+      color: #c7d2fe;
+      border: 1px solid #312e81;
+      word-break: break-all;
+    }
   </style>
 </head>
 <body>
@@ -198,7 +271,7 @@
             </div>
             <div>
               <h2 class="text-xs font-bold text-slate-200">Accurate Portfolio Knowledge</h2>
-              <p class="text-xs text-slate-400 mt-0.5">Direct answers on full-stack architecture, cybersecurity audits, and engineering experience.</p>
+              <p class="text-xs text-slate-400 mt-0.5">Direct answers on full-stack architecture, software engineering, and project experience.</p>
             </div>
           </div>
         </div>
@@ -250,6 +323,18 @@
                 </div>
               </div>
 
+              <div class="pt-1">
+                <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-300 select-none">
+                  <input type="checkbox" id="login-agree-terms" required class="mt-0.5 w-4 h-4 rounded border-slate-700 bg-slate-900 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-0">
+                  <span class="leading-relaxed">
+                    I agree and accept the 
+                    <button type="button" onclick="openLegalModal('privacy-policy')" class="text-indigo-400 hover:text-indigo-300 underline underline-offset-2 font-medium">Privacy Policy</button> 
+                    and 
+                    <button type="button" onclick="openLegalModal('terms-of-use')" class="text-indigo-400 hover:text-indigo-300 underline underline-offset-2 font-medium">Terms of Usage</button>.
+                  </span>
+                </label>
+              </div>
+
               <button type="submit" id="login-btn" class="action-btn action-btn-primary mt-2">
                 <span id="login-btn-text">Sign In</span>
                 <i class="fa-solid fa-arrow-right text-xs"></i>
@@ -287,6 +372,18 @@
                     <i class="fa-regular fa-eye"></i>
                   </button>
                 </div>
+              </div>
+
+              <div class="pt-1">
+                <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-300 select-none">
+                  <input type="checkbox" id="reg-agree-terms" required class="mt-0.5 w-4 h-4 rounded border-slate-700 bg-slate-900 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-0">
+                  <span class="leading-relaxed">
+                    I agree and accept the 
+                    <button type="button" onclick="openLegalModal('privacy-policy')" class="text-indigo-400 hover:text-indigo-300 underline underline-offset-2 font-medium">Privacy Policy</button> 
+                    and 
+                    <button type="button" onclick="openLegalModal('terms-of-use')" class="text-indigo-400 hover:text-indigo-300 underline underline-offset-2 font-medium">Terms of Usage</button>.
+                  </span>
+                </label>
               </div>
 
               <button type="submit" id="register-btn" class="action-btn action-btn-primary mt-2">
@@ -394,6 +491,12 @@
         return;
       }
 
+      const agree = document.getElementById('login-agree-terms');
+      if (agree && !agree.checked) {
+        showFeedback('Please accept the Privacy Policy and Terms of Usage by ticking the checkbox.');
+        return;
+      }
+
       setBtnLoading('login-btn', 'login-btn-text', true, 'Sign In');
 
       try {
@@ -444,6 +547,12 @@
         return;
       }
 
+      const agree = document.getElementById('reg-agree-terms');
+      if (agree && !agree.checked) {
+        showFeedback('Please accept the Privacy Policy and Terms of Usage by ticking the checkbox.');
+        return;
+      }
+
       setBtnLoading('register-btn', 'register-btn-text', true, 'Create Free Account');
 
       try {
@@ -472,6 +581,82 @@
         setBtnLoading('register-btn', 'register-btn-text', false, 'Create Free Account');
       }
     }
+
+    async function openLegalModal(slug) {
+      const modal = document.getElementById('legalModal');
+      const titleEl = document.getElementById('legalModalTitle');
+      const subtitleEl = document.getElementById('legalModalSubtitle');
+      const bodyEl = document.getElementById('legalModalBody');
+      const extLink = document.getElementById('legalModalExternalLink');
+      if (!modal) return;
+
+      modal.classList.remove('hidden');
+      bodyEl.innerHTML = '<div class="flex items-center justify-center py-12 text-slate-500"><i class="fa-solid fa-circle-notch fa-spin mr-2 text-indigo-400"></i> Loading document...</div>';
+
+      const isPrivacy = slug === 'privacy-policy';
+      titleEl.textContent = isPrivacy ? 'Privacy Policy' : 'Terms of Usage';
+      subtitleEl.textContent = isPrivacy ? 'Data Protection & Privacy Policy' : 'User Agreement & Platform Terms';
+      if (extLink) {
+        extLink.href = isPrivacy ? '/privacy' : '/terms';
+      }
+
+      try {
+        const res = await fetch(`/api/legal/${slug}`);
+        const data = await res.json();
+        if (data.success && data.data && data.data.content) {
+          bodyEl.innerHTML = data.data.content;
+        } else {
+          bodyEl.innerHTML = '<p class="text-rose-400">Failed to load content. Please click Open Page above to read directly.</p>';
+        }
+      } catch (e) {
+        bodyEl.innerHTML = '<p class="text-rose-400">Failed to load document content. Please click Open Page above.</p>';
+      }
+    }
+
+    function closeLegalModal() {
+      const modal = document.getElementById('legalModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    window.openLegalModal = openLegalModal;
+    window.closeLegalModal = closeLegalModal;
   </script>
+
+  <!-- Legal Document Quick Preview Modal -->
+  <div id="legalModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md hidden" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-xs">
+            <i class="fa-solid fa-file-contract"></i>
+          </div>
+          <div>
+            <h3 id="legalModalTitle" class="text-sm font-bold text-white">Legal Document</h3>
+            <p id="legalModalSubtitle" class="text-[11px] text-slate-400">Official Agreement</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <a id="legalModalExternalLink" href="/privacy" target="_blank" class="px-2.5 py-1 text-xs text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 rounded-lg flex items-center gap-1.5 font-medium transition-colors" title="Open full page in new tab">
+            <span>Open Page</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+          </a>
+          <button type="button" onclick="closeLegalModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition-colors">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+      <div id="legalModalBody" class="p-6 overflow-y-auto legal-modal-content max-w-none">
+        <div class="flex items-center justify-center py-10 text-slate-500">
+          <i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Loading document...
+        </div>
+      </div>
+      <div class="px-6 py-3 border-t border-slate-800 flex justify-end bg-slate-950/50">
+        <button type="button" onclick="closeLegalModal()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors shadow-md shadow-indigo-600/20">
+          I Understand
+        </button>
+      </div>
+    </div>
+  </div>
+  <script src="/js/cookie-gate.js"></script>
 </body>
 </html>

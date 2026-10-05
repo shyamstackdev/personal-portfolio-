@@ -1,11 +1,26 @@
 // Global Public Components (Header, Mobile Navigation & Footer)
 
 document.addEventListener('DOMContentLoaded', async () => {
+  ensureCookieGate();
   renderHeader();
   window.syncPortfolioThemeToggle?.();
   setupMobileMenu();
   await loadAndRenderFooter();
 });
+
+function ensureCookieGate() {
+  if (!document.querySelector('link[href*="cookie-gate.css"]')) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/css/cookie-gate.css';
+    document.head.appendChild(link);
+  }
+  if (!window.openCookiePreferences && !document.querySelector('script[src*="cookie-gate.js"]')) {
+    const script = document.createElement('script');
+    script.src = '/js/cookie-gate.js';
+    document.body.appendChild(script);
+  }
+}
 
 function renderHeader() {
   const headerMount = document.getElementById('site-header');
@@ -243,6 +258,7 @@ async function loadAndRenderFooter() {
               <li><a href="/contact.html" class="hover:text-indigo-400 transition-colors">Contact & Inquiries</a></li>
               <li><a href="/privacy" class="hover:text-indigo-400 transition-colors">Privacy Policy</a></li>
               <li><a href="/terms" class="hover:text-indigo-400 transition-colors">Terms of Usage</a></li>
+              <li><button type="button" onclick="window.openCookiePreferences && window.openCookiePreferences()" class="hover:text-indigo-400 transition-colors text-left flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Cookie Preferences</button></li>
             </ul>
           </div>
 

@@ -16,6 +16,16 @@
   --focus: #16a34a;
 }
 
+html[data-theme='dark'],
+html.dark {
+  color-scheme: dark;
+  --paper: #030712;
+  --surface: #0b1120;
+  --ink: #f8fafc;
+  --muted: #94a3b8;
+  --line: #1e293b;
+}
+
 html { scroll-behavior: smooth; }
 
 body {
@@ -31,6 +41,14 @@ body [class~="font-sans"] { font-family: var(--font-sans); }
 
 body.bg-slate-950 { background-color: var(--paper); }
 body.text-slate-100 { color: var(--ink); }
+
+html[data-theme='dark'] body.bg-slate-950,
+html.dark body.bg-slate-950,
+body.bg-slate-950.proper-black {
+  background-color: #030712 !important;
+  color: #f8fafc !important;
+}
+
 
 code, pre { font-family: var(--font-mono); }
 

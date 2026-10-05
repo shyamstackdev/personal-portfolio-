@@ -13,5 +13,7 @@ router.get('/:id', conversationController.getConversation);
 router.patch('/:id', conversationController.updateConversation);
 router.delete('/:id', conversationController.deleteConversation);
 router.post('/:id/messages', aiChatLimiter, conversationController.sendMessage);
+router.post('/:id/messages/stream', aiChatLimiter, conversationController.streamMessage);
 
 module.exports = router;
+

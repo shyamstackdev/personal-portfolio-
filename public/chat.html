@@ -18,6 +18,7 @@
   <!-- Stylesheets -->
   <link rel="stylesheet" href="/css/tailwind.css">
   <link rel="stylesheet" href="/css/chat.css">
+  <link rel="stylesheet" href="/css/cookie-gate.css">
 </head>
 <body>
 
@@ -100,8 +101,17 @@
             <i class="fa-solid fa-bars"></i>
           </button>
           
-          <div class="flex items-center gap-2">
-            <h1 id="currentConversationTitle" class="chat-header-title">New Conversation</h1>
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-sky-500 flex items-center justify-center text-white text-xs shadow-md shadow-indigo-500/25 shrink-0">
+              <i class="fa-solid fa-robot"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-white tracking-wide">AI Bot</span>
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="Online"></span>
+              </div>
+              <h1 id="currentConversationTitle" class="chat-header-title text-xs text-slate-400 font-normal">New Conversation</h1>
+            </div>
             <button id="btnRenameHeader" class="text-xs text-slate-500 hover:text-indigo-400 p-1 rounded transition-colors hidden" title="Rename conversation">
               <i class="fa-regular fa-pen-to-square"></i>
             </button>
@@ -117,9 +127,9 @@
             <span class="hidden sm:inline">New Chat</span>
           </button>
           
-          <div class="hidden md:flex items-center gap-1 text-[11px] text-slate-400 bg-slate-900/60 px-2 py-1 rounded-md border border-slate-800">
-            <i class="fa-solid fa-brain text-indigo-400"></i>
-            <span>GPT-4.1 Mini</span>
+          <div class="hidden md:flex items-center gap-1.5 text-[11px] text-slate-300 bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800">
+            <i class="fa-solid fa-robot text-indigo-400"></i>
+            <span>AI Bot</span>
           </div>
         </div>
       </header>
@@ -129,11 +139,11 @@
         <!-- Empty / Welcome State (shown when no messages) -->
         <div id="welcomeState" class="chat-welcome-container">
           <div class="welcome-icon-box">
-            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <i class="fa-solid fa-robot text-indigo-400"></i>
           </div>
           <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">How can I help you today?</h2>
           <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto mb-6">
-            Ask anything about Ghanashyam's projects, experience in Full-Stack & Cyber Security, technical skills, or professional background.
+            Ask Ghanashyam's AI Bot anything about software engineering projects, system architecture, technical skills, or professional experience.
           </p>
 
           <div class="prompt-chips-grid">
@@ -143,11 +153,11 @@
             </button>
             <button class="prompt-chip" data-prompt="Can you give me an overview of Ghanashyam's most notable projects?">
               <span class="prompt-chip-title">Featured Projects</span>
-              <span class="prompt-chip-desc">Explore flagship web & security projects</span>
+              <span class="prompt-chip-desc">Explore flagship web & engineering projects</span>
             </button>
-            <button class="prompt-chip" data-prompt="What is Ghanashyam's experience with Cyber Security and Penetration Testing?">
-              <span class="prompt-chip-title">Cyber Security</span>
-              <span class="prompt-chip-desc">Learn about security audits & vulnerability analysis</span>
+            <button class="prompt-chip" data-prompt="What can Ghanashyam's AI Bot help me with on this portfolio?">
+              <span class="prompt-chip-title">AI Bot Capabilities</span>
+              <span class="prompt-chip-desc">Explore how the AI Assistant answers your queries</span>
             </button>
             <button class="prompt-chip" data-prompt="How can I get in touch with Ghanashyam for collaboration or hiring?">
               <span class="prompt-chip-title">Contact & Hiring</span>
@@ -219,6 +229,38 @@
     </div>
   </div>
 
+  <!-- Logout Confirmation / Reminder Modal -->
+  <div id="logoutModal" class="chat-modal-backdrop" style="display:none;" aria-hidden="true">
+    <div class="chat-modal">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center flex-shrink-0 shadow-lg shadow-amber-500/10">
+          <i class="fa-solid fa-right-from-bracket text-base"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white">Sign Out?</h3>
+          <p class="text-xs text-slate-400 mt-0.5">You'll be returned to guest mode</p>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-amber-500/5 border border-amber-500/15 p-3.5 mb-5">
+        <div class="flex items-start gap-2.5">
+          <i class="fa-solid fa-circle-info text-amber-400 text-xs mt-0.5 flex-shrink-0"></i>
+          <p class="text-xs text-amber-200/80 leading-relaxed">
+            Your conversation history and saved chats will <strong class="text-amber-300">not be accessible</strong> in guest mode. Sign back in anytime to continue from where you left off.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelLogout" type="button" class="px-4 py-2 text-xs font-semibold rounded-xl text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700 border border-slate-700 transition-colors">Stay Signed In</button>
+        <button id="btnConfirmLogout" type="button" class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/20 transition-colors flex items-center gap-1.5">
+          <i class="fa-solid fa-right-from-bracket text-[10px]"></i>
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Sign In / Register Required Modal -->
   <div id="authPromptModal" class="chat-modal-backdrop" style="display:none;" aria-hidden="true">
     <div class="chat-modal">
@@ -251,6 +293,8 @@
     </div>
   </div>
 
+  <!-- Cookie & Captcha Security Gate -->
+  <script src="/js/cookie-gate.js"></script>
   <!-- Chat Script -->
   <script src="/js/chat.js"></script>
 </body>

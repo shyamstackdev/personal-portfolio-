@@ -345,11 +345,130 @@ async function sendMessage(req, res, next) {
   }
 }
 
+// POST /api/user/conversations/:id/messages/stream  - SSE streaming AI reply
+async function streamMessage(req, res, next) {
+  try {
+    const userId = req.user.id;
+    const convId = parseInt(req.params.id, 10);
+    if (!Number.isSafeInteger(convId) || convId < 1) {
+      return res.status(400).json({ success: false, message: 'Invalid conversation ID.' });
+    }
+
+    const question = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+    if (!question || question.length > 4000) {
+      return res.status(400).json({ success: false, message: 'Message must be between 1 and 4,000 characters.' });
+    }
+
+    // Verify ownership
+    const convResult = await db.query(
+      'SELECT id, title FROM ai_conversations WHERE id = $1 AND user_id = $2 AND status = $3',
+      [convId, userId, 'active']
+    );
+    if (convResult.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Conversation not found or access denied.' });
+    }
+    const conversation = convResult.rows[0];
+
+    // Save user message first
+    const userMsgResult = await db.query(
+      'INSERT INTO ai_messages (conversation_id, user_id, role, content) VALUES ($1, $2, $3, $4) RETURNING id, created_at',
+      [convId, userId, 'user', question]
+    );
+    const userMsg = userMsgResult.rows[0] || { id: userMsgResult.lastInsertRowid };
+
+    // Get conversation history for context
+    const historyResult = await db.query(
+      `SELECT role, content FROM ai_messages WHERE conversation_id = $1 ORDER BY created_at ASC, id ASC`,
+      [convId]
+    );
+    const historyForAI = historyResult.rows
+      .slice(0, -1)  // exclude just-inserted user message
+      .slice(-MAX_HISTORY)
+      .filter(m => ['user', 'assistant'].includes(m.role));
+
+    // Set up SSE headers immediately — client starts receiving within milliseconds
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders();
+
+    const aiController = require('./aiAssistantController');
+    let answer = '';
+    let model = 'openai/gpt-4.1-mini';
+
+    // Helper to send SSE events
+    const sendEvent = (event, data) => {
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+
+    try {
+      const result = await aiController.streamAnswerForChat({
+        question,
+        history: historyForAI,
+        onChunk: (delta) => {
+          sendEvent('chunk', { delta });
+        }
+      });
+      answer = result.answer;
+      model = result.model || model;
+    } catch (aiErr) {
+      console.error('Streaming AI error:', aiErr?.message || aiErr);
+      sendEvent('error', { message: aiErr?.message || 'AI failed to generate a response.' });
+      res.end();
+      return;
+    }
+
+    // Save AI response to DB
+    const aiMsgResult = await db.query(
+      'INSERT INTO ai_messages (conversation_id, user_id, role, content, model) VALUES ($1, $2, $3, $4, $5) RETURNING id, created_at',
+      [convId, userId, 'assistant', answer, model]
+    );
+    const aiMsg = aiMsgResult.rows[0] || { id: aiMsgResult.lastInsertRowid };
+
+    // Auto-generate title on first message pair
+    let updatedTitle = conversation.title;
+    if (conversation.title === 'New Chat') {
+      updatedTitle = generateTitle(question);
+      await db.query(
+        'UPDATE ai_conversations SET title = $1, last_message_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+        [updatedTitle, convId]
+      );
+    } else {
+      await db.query(
+        'UPDATE ai_conversations SET last_message_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $1',
+        [convId]
+      );
+    }
+
+    // Update user last_activity
+    await db.query('UPDATE public_users SET last_activity = CURRENT_TIMESTAMP WHERE id = $1', [userId]);
+
+    // Send final done event with metadata
+    sendEvent('done', {
+      userMessage: { id: userMsg.id, role: 'user', content: question, created_at: userMsg.created_at },
+      aiMessage: { id: aiMsg.id, role: 'assistant', content: answer, model, created_at: aiMsg.created_at },
+      conversation: { id: convId, title: updatedTitle }
+    });
+
+    res.end();
+  } catch (err) {
+    if (!res.headersSent) {
+      next(err);
+    } else {
+      console.error('Stream error after headers sent:', err.message);
+      res.end();
+    }
+  }
+}
+
 module.exports = {
   listConversations,
   createConversation,
   getConversation,
   updateConversation,
   deleteConversation,
-  sendMessage
+  sendMessage,
+  streamMessage
 };
+

@@ -1,6 +1,7 @@
 function applyPortfolioTheme(theme, persist = false) {
   const selectedTheme = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = selectedTheme;
+  document.documentElement.classList.toggle('dark', selectedTheme === 'dark');
   document.documentElement.style.colorScheme = selectedTheme;
   if (persist) {
     try {
@@ -25,10 +26,24 @@ function syncPortfolioThemeToggle() {
 
 window.syncPortfolioThemeToggle = syncPortfolioThemeToggle;
 
+// Immediately apply theme before DOMContentLoaded to prevent flash
+(function () {
+  let saved = null;
+  try { saved = localStorage.getItem('portfolio-theme'); } catch {}
+  // Default to dark if no preference saved
+  const theme = saved === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  document.documentElement.style.colorScheme = theme;
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
-  applyPortfolioTheme(document.documentElement.dataset.theme, false);
+  let saved = null;
+  try { saved = localStorage.getItem('portfolio-theme'); } catch {}
+  applyPortfolioTheme(saved === 'light' ? 'light' : 'dark', false);
   document.addEventListener('click', event => {
     if (!event.target.closest('[data-theme-toggle]')) return;
     applyPortfolioTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
   });
 });
+
