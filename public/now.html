@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A current snapshot of what Ghanashyam Budhathoki is learning, building, and looking for.">
+  <meta name="robots" content="index, follow">
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/pwa-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('portfolio-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
+  <title>Now | Ghanashyam Budhathoki</title>
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/cookie-gate.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+  <div id="site-header"></div>
+
+  <main id="main-content" class="flex-grow px-4 py-16 sm:px-6">
+    <div class="mx-auto max-w-5xl">
+      <header class="mx-auto mb-12 max-w-3xl text-center" data-page-intro="now">
+        <span class="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-2 text-sm font-semibold text-indigo-300">
+          <i class="fa-regular fa-compass" aria-hidden="true"></i>
+          <span data-page-intro-badge>A snapshot in progress</span>
+        </span>
+        <h1 data-page-intro-title class="mt-6 text-4xl font-extrabold tracking-tight text-white sm:text-6xl">What I’m up to now</h1>
+        <p data-page-intro-description class="mt-5 text-lg leading-relaxed text-slate-400">A short, honest update on what I’m learning, building, and open to.</p>
+      </header>
+
+      <div id="now-updates" class="grid gap-5 md:grid-cols-3" aria-live="polite" aria-busy="true">
+        <section id="now-learning-card" class="rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8" hidden>
+          <h2 class="flex items-center gap-3 text-xl font-bold text-white">
+            <i class="fa-solid fa-book-open text-indigo-400" aria-hidden="true"></i>
+            Learning
+          </h2>
+          <p id="now-learning" class="mt-4 whitespace-pre-line break-words leading-relaxed text-slate-300"></p>
+        </section>
+        <section id="now-building-card" class="rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8" hidden>
+          <h2 class="flex items-center gap-3 text-xl font-bold text-white">
+            <i class="fa-solid fa-code text-indigo-400" aria-hidden="true"></i>
+            Building
+          </h2>
+          <p id="now-building" class="mt-4 whitespace-pre-line break-words leading-relaxed text-slate-300"></p>
+        </section>
+        <section id="now-looking-for-card" class="rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8" hidden>
+          <h2 class="flex items-center gap-3 text-xl font-bold text-white">
+            <i class="fa-solid fa-handshake text-indigo-400" aria-hidden="true"></i>
+            Looking for
+          </h2>
+          <p id="now-looking-for" class="mt-4 whitespace-pre-line break-words leading-relaxed text-slate-300"></p>
+        </section>
+      </div>
+
+      <p id="now-empty" class="mx-auto mt-8 max-w-xl rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-center text-slate-400" hidden>
+        A new update is on the way. Please check back soon.
+      </p>
+      <p id="now-error" class="mx-auto mt-8 max-w-xl rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-rose-200" role="alert" hidden>
+        This update could not be loaded. Please refresh the page to try again.
+      </p>
+
+      <div class="mt-12 text-center">
+        <a href="/contact.html" class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-indigo-500">
+          Get in touch <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/components.js"></script>
+  <script src="/js/cookie-gate.js"></script>
+  <script src="/js/now.js"></script>
+  <script src="/js/page-introductions.js"></script>
+</body>
+</html>

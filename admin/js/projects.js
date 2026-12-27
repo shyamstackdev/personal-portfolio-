@@ -87,7 +87,7 @@ function setProjectImagePreview(url) {
     container.classList.remove('flex');
     emptyMessage.textContent = 'No cover image selected.';
     emptyMessage.classList.remove('hidden');
-    picker.textContent = 'Choose image from device';
+    picker.textContent = 'Choose from gallery';
   }
 }
 
@@ -131,7 +131,7 @@ async function uploadProjectImage(event) {
     saveButton.disabled = false;
     fileInput.disabled = false;
     picker.disabled = false;
-    picker.textContent = selectedProjectImageFile ? 'Choose different image' : (form.elements.image.value ? 'Change image' : 'Choose image from device');
+    picker.textContent = selectedProjectImageFile ? 'Choose different image' : (form.elements.image.value ? 'Change image' : 'Choose from gallery');
     fileInput.value = '';
     progress.classList.add('hidden');
   }
@@ -186,7 +186,7 @@ async function saveProject(event) {
       return;
     } finally {
       picker.disabled = false;
-      picker.textContent = selectedProjectImageFile ? 'Choose different image' : (form.elements.image.value ? 'Change image' : 'Choose image from device');
+      picker.textContent = selectedProjectImageFile ? 'Choose different image' : (form.elements.image.value ? 'Change image' : 'Choose from gallery');
     }
   }
   const values = new FormData(form);

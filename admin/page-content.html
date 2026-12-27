@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <title>Page Introductions | Admin Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-indigo-500 selection:text-white">
+  <div id="admin-shell">
+    <main class="mx-auto max-w-5xl space-y-8">
+      <header>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">Page Introductions</h1>
+        <p class="mt-1 text-xs text-slate-400">Edit the badge, heading, and introduction shown at the top of each public page.</p>
+      </header>
+      <div class="rounded-2xl border border-indigo-500/20 bg-indigo-950/30 p-4 text-sm text-slate-300">
+        The homepage introduction is managed in <a href="/admin/homepage.html" class="font-semibold text-indigo-300 underline">Edit Homepage</a>. Privacy Policy and Terms summaries are managed in <a href="/admin/legal.html" class="font-semibold text-indigo-300 underline">Privacy &amp; Terms</a>.
+      </div>
+      <div id="page-introductions-list" class="space-y-5" aria-live="polite">
+        <p class="text-sm text-slate-400">Loading page introductions…</p>
+      </div>
+    </main>
+  </div>
+  <script src="/admin/js/admin-api.js"></script>
+  <script src="/admin/js/admin-layout.js"></script>
+  <script src="/admin/js/page-content.js"></script>
+</body>
+</html>

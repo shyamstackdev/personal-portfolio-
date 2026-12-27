@@ -1,0 +1,89 @@
+.pwa-install-banner {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 9000;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 1rem;
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 1rem;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.97);
+  border: 1px solid rgba(99, 102, 241, 0.55);
+  border-radius: 1rem;
+  box-shadow: 0 16px 50px rgba(2, 6, 23, 0.45);
+  backdrop-filter: blur(16px);
+}
+
+.pwa-install-copy {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.pwa-install-copy strong {
+  font-size: 0.875rem;
+}
+
+.pwa-install-copy span,
+.pwa-install-status {
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.pwa-install-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.pwa-install-action,
+.pwa-install-close {
+  border: 0;
+  cursor: pointer;
+}
+
+.pwa-install-action {
+  min-height: 2.5rem;
+  padding: 0.6rem 0.9rem;
+  color: #fff;
+  background: #4f46e5;
+  border-radius: 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.pwa-install-action:hover {
+  background: #6366f1;
+}
+
+.pwa-install-action:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.pwa-install-close {
+  padding: 0.25rem;
+  color: #94a3b8;
+  background: transparent;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.pwa-install-status {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 480px) {
+  .pwa-install-banner {
+    right: max(0.75rem, env(safe-area-inset-right));
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pwa-install-actions {
+    justify-content: flex-end;
+  }
+}

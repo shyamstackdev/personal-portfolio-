@@ -59,7 +59,7 @@ const knowledgeDocuments = [
   {
     title: 'Contact and public social profiles',
     category: 'contact',
-    content: 'The public contact email shown by the portfolio is ghanashyambudhathoki04@gmail.com. The contact form is at /contact.html. Public social profiles configured by the portfolio: X https://x.com/ghanashyam_0; Instagram https://www.instagram.com/ghanashyam.budhathoki_/; Facebook https://www.facebook.com/share/1BqjbQhYCq/; TikTok https://www.tiktok.com/@dev.shyam_; WhatsApp https://wa.me/9779865438982. Do not make up LinkedIn, GitHub, phone, or other contact details.'
+    content: 'The public contact details are phone +9779865438982, location Dolakha,Nepal, and email ghanashyambudhathoki04@gmail.com. The contact form is at /contact.html. Public social profiles configured by the portfolio: X https://x.com/ghanashyam_0; Instagram https://www.instagram.com/ghanashyam.budhathoki_/; Facebook https://www.facebook.com/share/1BqjbQhYCq/; TikTok https://www.tiktok.com/@dev.shyam_; WhatsApp https://wa.me/9779865438982. Do not make up LinkedIn, GitHub, or other contact details.'
   },
   {
     title: 'Assistant identity and creator',
@@ -69,7 +69,7 @@ const knowledgeDocuments = [
   {
     title: 'Career claims displayed on the homepage',
     category: 'profile',
-    content: 'The homepage currently displays the claims “8+ Years Experience”, “120+ Projects Delivered”, and “98% Client Retention”, along with the professional positioning full-stack software engineer and cloud architect. Present these as figures and positioning displayed by the portfolio, not independently verified metrics. Do not use these claims to invent employers, project names, credentials, dates, or client identities.'
+    content: 'The portfolio homepage displays experience, projects-delivered, and client-retention metrics managed through the website CMS, along with the professional positioning full-stack software engineer and cloud architect. Use the current figures displayed by the website rather than recalling stale values. Do not use these claims to invent employers, project names, credentials, dates, or client identities.'
   }
 ];
 

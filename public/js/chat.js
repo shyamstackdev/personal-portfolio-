@@ -11,8 +11,58 @@
   let currentUser = null;
   let conversations = [];
   let currentConversationId = null;
-  let isSending = false;
+  let chatState = 'idle';
+  let shouldAutoScroll = true;
   let targetConversationForAction = null;
+  const CHAT_LANGUAGE_KEY = 'portfolio_chat_language';
+  const CHAT_MODE_KEY = 'portfolio_chat_mode';
+  const CHAT_SEARCH_KEY = 'portfolio_chat_web_search';
+  const CHAT_ACTIONS = {
+    summarize: 'Summarize the following clearly, preserving the key facts:',
+    explain: 'Explain the following in plain language and include a simple example:',
+    translate: 'Translate the following text. If it is English, translate it into Nepali; if it is Nepali, translate it into English. Preserve its meaning and formatting:',
+    improve: 'Improve the clarity, grammar, and flow of the following text while keeping its meaning:',
+    code: 'Find bugs in this code, explain them briefly, and return the complete corrected code:',
+    enhance: 'Rewrite the following as a clear, specific, professional prompt. Return only the enhanced prompt:'
+  };
+  const SPEECH_LOCALES = {
+    auto: () => navigator.language || 'en-US',
+    en: 'en-US',
+    ne: 'ne-NP',
+    hi: 'hi-IN',
+    es: 'es-ES',
+    fr: 'fr-FR',
+    de: 'de-DE',
+    ja: 'ja-JP',
+    zh: 'zh-CN'
+  };
+  let currentLanguage = 'auto';
+  let currentMode = 'portfolio';
+  let webSearchEnabled = true;
+  let selectedQuickAction = null;
+  let selectedAttachment = null;
+  let activeSpeechButton = null;
+
+  // Guest session tracking
+  // Key stored in localStorage — persists across refreshes, same tab or new tab
+  const GUEST_COUNT_KEY = 'gst_ai_cnt';
+  const GUEST_LIMIT = 3;
+
+  function getGuestCount() {
+    try { return parseInt(localStorage.getItem(GUEST_COUNT_KEY) || '0', 10) || 0; } catch { return 0; }
+  }
+
+  function incrementGuestCount() {
+    try {
+      const next = getGuestCount() + 1;
+      localStorage.setItem(GUEST_COUNT_KEY, String(next));
+      return next;
+    } catch { return getGuestCount() + 1; }
+  }
+
+  function isGuestLimitReached() {
+    return !currentUser && getGuestCount() >= GUEST_LIMIT;
+  }
 
   // --- DOM Elements ---
   const mobileOverlay = document.getElementById('mobileOverlay');
@@ -36,11 +86,30 @@
   // Chat Area
   const currentConversationTitle = document.getElementById('currentConversationTitle');
   const btnRenameHeader = document.getElementById('btnRenameHeader');
+  const btnPinHeader = document.getElementById('btnPinHeader');
   const chatMessages = document.getElementById('chatMessages');
   const welcomeState = document.getElementById('welcomeState');
   const chatForm = document.getElementById('chatForm');
   const messageInput = document.getElementById('messageInput');
   const btnSendMessage = document.getElementById('btnSendMessage');
+  const composerMenuToggle = document.getElementById('composerMenuToggle');
+  const composerMenu = document.getElementById('composerMenu');
+  const composerMenuClose = document.getElementById('composerMenuClose');
+  const composerQuickActionsToggle = document.getElementById('composerQuickActionsToggle');
+  const composerQuickActions = document.getElementById('composerQuickActions');
+  const webSearchState = document.getElementById('webSearchState');
+  const assistantMode = document.getElementById('assistantMode');
+  const assistantModeHint = document.getElementById('assistantModeHint');
+  const responseLanguage = document.getElementById('responseLanguage');
+  const btnWebSearch = document.getElementById('btnWebSearch');
+  const btnKnowledgeToggle = document.getElementById('btnKnowledgeToggle');
+  const knowledgePanel = document.getElementById('knowledgePanel');
+  const knowledgeDocumentList = document.getElementById('knowledgeDocumentList');
+  const knowledgeFileInput = document.getElementById('knowledgeFileInput');
+  const chatFileInput = document.getElementById('chatFileInput');
+  const attachmentChip = document.getElementById('attachmentChip');
+  const attachmentName = document.getElementById('attachmentName');
+  const btnRemoveAttachment = document.getElementById('btnRemoveAttachment');
   
   // Modals
   const renameModal = document.getElementById('renameModal');
@@ -59,14 +128,136 @@
   const btnCancelLogout = document.getElementById('btnCancelLogout');
   const btnConfirmLogout = document.getElementById('btnConfirmLogout');
 
+  const guestLimitModal = document.getElementById('guestLimitModal');
+  const btnDismissGuestLimit = document.getElementById('btnDismissGuestLimit');
+
   // --- Init ---
   document.addEventListener('DOMContentLoaded', () => {
     // Force close all modals on initial boot
     closeAllModals();
     initAuth();
     initEventListeners();
+    initComposerMenu();
     initAutoResize();
+    initChatPreferences();
+    initAssistantTools();
+    initKnowledgeTools();
+    initViewportSizing();
+    updateChatControls();
+    // Update guest counter indicator if applicable
+    updateGuestCounter();
   });
+
+  function updateChatControls() {
+    if (!btnSendMessage) return;
+    const busy = chatState === 'sending' || chatState === 'ai_typing';
+    const empty = !messageInput || !messageInput.value.trim();
+    btnSendMessage.disabled = busy || empty || isGuestLimitReached();
+    btnSendMessage.setAttribute('aria-busy', String(busy));
+    if (btnWebSearch) btnWebSearch.disabled = busy;
+  }
+
+  let composerMenuCloseTimer = null;
+
+  function positionComposerMenu() {
+    if (!composerMenu || composerMenu.hidden || !composerMenuToggle) return;
+
+    const trigger = composerMenuToggle.getBoundingClientRect();
+    const viewportWidth = document.documentElement.clientWidth;
+    const viewportHeight = window.innerHeight;
+    const menuWidth = Math.min(420, viewportWidth - 24);
+    const left = Math.max(12, Math.min(trigger.left, viewportWidth - menuWidth - 12));
+    const spaceAbove = Math.max(0, trigger.top - 20);
+    const spaceBelow = Math.max(0, viewportHeight - trigger.bottom - 20);
+    const placeAbove = spaceAbove >= 300 || spaceAbove >= spaceBelow;
+    const availableHeight = placeAbove ? spaceAbove : spaceBelow;
+
+    composerMenu.dataset.placement = placeAbove ? 'top' : 'bottom';
+    composerMenu.style.left = `${left}px`;
+    composerMenu.style.top = placeAbove ? 'auto' : `${trigger.bottom + 10}px`;
+    composerMenu.style.bottom = placeAbove ? `${viewportHeight - trigger.top + 10}px` : 'auto';
+    composerMenu.style.setProperty('--composer-menu-max-height', `${Math.max(0, Math.min(availableHeight, viewportHeight - 24))}px`);
+  }
+
+  function openComposerMenu() {
+    if (!composerMenu || !composerMenuToggle) return;
+    window.clearTimeout(composerMenuCloseTimer);
+    composerMenu.hidden = false;
+    composerMenuToggle.setAttribute('aria-expanded', 'true');
+    positionComposerMenu();
+    window.requestAnimationFrame(() => {
+      if (!composerMenu.hidden && composerMenuToggle.getAttribute('aria-expanded') === 'true') {
+        composerMenu.classList.add('is-open');
+      }
+    });
+  }
+
+  function closeComposerMenu() {
+    if (!composerMenu || !composerMenuToggle || composerMenu.hidden) return;
+    composerMenu.classList.remove('is-open');
+    composerMenuToggle.setAttribute('aria-expanded', 'false');
+    window.clearTimeout(composerMenuCloseTimer);
+    composerMenuCloseTimer = window.setTimeout(() => {
+      composerMenu.hidden = true;
+    }, 180);
+  }
+
+  function initComposerMenu() {
+    composerMenuToggle?.addEventListener('click', () => {
+      if (composerMenu?.hidden) openComposerMenu();
+      else closeComposerMenu();
+    });
+    composerMenuClose?.addEventListener('click', closeComposerMenu);
+    composerQuickActionsToggle?.addEventListener('click', () => {
+      const expanded = composerQuickActionsToggle.getAttribute('aria-expanded') !== 'true';
+      composerQuickActionsToggle.setAttribute('aria-expanded', String(expanded));
+      if (composerQuickActions) composerQuickActions.hidden = !expanded;
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!composerMenu || composerMenu.hidden) return;
+      const target = event.target;
+      if (target instanceof Node && !composerMenu.contains(target) && !composerMenuToggle?.contains(target)) {
+        closeComposerMenu();
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (!composerMenu || event.key !== 'Escape' || composerMenu.hidden) return;
+      closeComposerMenu();
+      composerMenuToggle?.focus();
+    });
+    window.addEventListener('resize', positionComposerMenu);
+    window.addEventListener('scroll', positionComposerMenu, true);
+  }
+
+  function setChatState(state) {
+    chatState = state;
+    updateChatControls();
+  }
+
+  function initViewportSizing() {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+
+    const updateHeight = () => {
+      document.documentElement.style.setProperty('--chat-viewport-height', `${viewport.height}px`);
+    };
+    updateHeight();
+    viewport.addEventListener('resize', updateHeight);
+    viewport.addEventListener('scroll', updateHeight);
+  }
+
+  function updateGuestCounter() {
+    // If user is authenticated, no counter needed
+    if (currentUser) return;
+    const count = getGuestCount();
+    const remaining = Math.max(0, GUEST_LIMIT - count);
+    // Update placeholder to hint at limit
+    if (messageInput && remaining <= 2) {
+      messageInput.placeholder = remaining === 0
+        ? 'Ask AI...'
+        : `Ask AI... (${remaining} free message${remaining === 1 ? '' : 's'} remaining)`;
+    }
+  }
 
   // --- Authentication ---
   async function initAuth() {
@@ -101,9 +292,11 @@
 
       currentUser = data.user;
       renderUserProfile(currentUser);
+      await loadUserPreferences();
       
       // Load conversations for authenticated user
       await loadConversations();
+      await loadKnowledgeDocuments();
 
       // Check URL parameters for conversation ID
       const params = new URLSearchParams(window.location.search);
@@ -139,17 +332,22 @@
     guestProfileBadge?.classList.add('flex');
     btnHeaderSignIn?.classList.remove('hidden');
 
-    // Guest conversation sidebar note
+    const count = getGuestCount();
+    const remaining = Math.max(0, GUEST_LIMIT - count);
+
+    // Guest conversation sidebar
     if (conversationList) {
       conversationList.innerHTML = `
-        <div class="p-6 text-center text-xs text-slate-500 space-y-3">
-          <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center mx-auto border border-indigo-500/20 shadow-md shadow-indigo-500/10">
-            <i class="fa-solid fa-lock text-sm"></i>
+        <div class="p-5 text-center text-xs text-slate-500 space-y-3">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center mx-auto border border-indigo-500/20">
+            <i class="fa-solid fa-robot text-sm"></i>
           </div>
           <div>
-            <h4 class="font-bold text-slate-200 text-xs">Chat History</h4>
-            <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
-              Sign in to save and sync your conversations with Ghanashyam's AI.
+            <h4 class="font-bold text-slate-200 text-xs">Guest Mode</h4>
+            <p class="text-[11px] text-slate-400 mt-1 leading-relaxed guest-remaining-count">
+              ${remaining > 0
+                ? `You have <strong class="text-indigo-300">${remaining} free message${remaining === 1 ? '' : 's'}</strong> remaining.<br>Sign in to unlock unlimited access.`
+                : 'You have used all 3 free messages.<br>Sign in for unlimited access.'}
             </p>
           </div>
           <a href="/auth?next=/chat" class="inline-block px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 transition-all">
@@ -160,17 +358,27 @@
     }
 
     showEmptyState();
+    updateGuestCounter();
+    updateChatControls();
+
+    // If the limit was already reached when entering guest mode, show the modal
+    if (count >= GUEST_LIMIT) {
+      // Small delay to let the UI render first
+      setTimeout(() => openModal(guestLimitModal), 400);
+    }
 
     // If there was a pending prompt typed, restore it in textarea
     const pendingPrompt = sessionStorage.getItem('pending_chat_prompt');
     if (pendingPrompt && messageInput) {
+      sessionStorage.removeItem('pending_chat_prompt');
       messageInput.value = pendingPrompt;
-      btnSendMessage.disabled = false;
+      if (btnSendMessage) btnSendMessage.disabled = false;
     }
   }
 
   function renderUserProfile(user) {
     if (!user) return;
+    updateChatControls();
     
     userProfileBadge?.classList.remove('hidden');
     userActions?.classList.remove('hidden');
@@ -245,14 +453,18 @@
           No conversations yet. Start a new chat below!
         </div>
       `;
+      updatePinHeaderButton();
       return;
     }
 
     conversationList.innerHTML = list.map(c => `
-      <div class="conversation-item ${c.id === currentConversationId ? 'active' : ''}" data-id="${c.id}" role="listitem">
+      <div class="conversation-item ${c.id === currentConversationId ? 'active' : ''} ${c.is_pinned ? 'pinned' : ''}" data-id="${c.id}" role="listitem">
         <i class="fa-regular fa-message mr-2 text-xs flex-shrink-0 opacity-70"></i>
         <span class="conversation-title-text" title="${escapeHtml(c.title)}">${escapeHtml(c.title)}</span>
         <div class="conversation-actions">
+          <button class="conv-action-btn btn-pin-conv ${c.is_pinned ? 'is-pinned' : ''}" data-id="${c.id}" aria-pressed="${Boolean(c.is_pinned)}" title="${c.is_pinned ? 'Unpin conversation' : 'Pin important conversation'}" type="button">
+            <i class="fa-solid fa-thumbtack"></i>
+          </button>
           <button class="conv-action-btn btn-rename-conv" data-id="${c.id}" title="Rename conversation" type="button">
             <i class="fa-solid fa-pen"></i>
           </button>
@@ -279,20 +491,68 @@
       });
     });
 
+    conversationList.querySelectorAll('.btn-pin-conv').forEach(btn => {
+      btn.addEventListener('click', event => {
+        event.stopPropagation();
+        togglePinnedConversation(btn.dataset.id);
+      });
+    });
+
     conversationList.querySelectorAll('.btn-delete-conv').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         openDeleteModal(btn.dataset.id);
       });
     });
+    updatePinHeaderButton();
+  }
+
+  function updatePinHeaderButton() {
+    if (!btnPinHeader) return;
+    const conversation = conversations.find(item => String(item.id) === String(currentConversationId));
+    btnPinHeader.classList.toggle('hidden', !currentUser || !conversation);
+    const pinned = Boolean(conversation?.is_pinned);
+    btnPinHeader.setAttribute('aria-pressed', String(pinned));
+    btnPinHeader.setAttribute('aria-label', pinned ? 'Unpin conversation' : 'Pin conversation');
+    btnPinHeader.title = pinned ? 'Unpin conversation' : 'Pin important conversation';
+    btnPinHeader.classList.toggle('is-pinned', pinned);
+  }
+
+  async function togglePinnedConversation(id) {
+    const conversation = conversations.find(item => String(item.id) === String(id));
+    if (!conversation) return;
+    const pinned = !Boolean(conversation.is_pinned);
+    try {
+      const token = localStorage.getItem('user_token');
+      const response = await fetch(`/api/user/conversations/${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': token ? `Bearer ${token}` : '',
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include',
+        body: JSON.stringify({ is_pinned: pinned })
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.message || `Conversation could not be updated (${response.status}).`);
+      conversation.is_pinned = pinned;
+      conversations.sort((left, right) =>
+        Number(Boolean(right.is_pinned)) - Number(Boolean(left.is_pinned)) ||
+        new Date(right.last_message_at || 0) - new Date(left.last_message_at || 0)
+      );
+      renderConversationList(conversations);
+      updatePinHeaderButton();
+    } catch (error) {
+      console.error('Conversation pin could not be updated:', error);
+      showAssistantNotice(error.message, true);
+    }
   }
 
   async function createNewConversation(initialMessage = null) {
     if (!currentUser) {
-      if (initialMessage) {
-        sessionStorage.setItem('pending_chat_prompt', initialMessage);
-      }
-      openAuthPromptModal();
+      // Guests can start a new chat (without saving it)
+      showEmptyState();
+      if (initialMessage) sendMessage(initialMessage);
       return;
     }
 
@@ -342,11 +602,12 @@
     window.history.replaceState({}, '', url);
 
     // Update header title
-    const current = conversations.find(c => c.id === id);
+    const current = conversations.find(c => String(c.id) === String(id));
     if (current && currentConversationTitle) {
       currentConversationTitle.textContent = current.title;
       if (btnRenameHeader) btnRenameHeader.classList.remove('hidden');
     }
+    updatePinHeaderButton();
 
     // Close mobile sidebar if open
     closeMobileSidebar();
@@ -407,6 +668,7 @@
       currentConversationTitle.textContent = 'New Conversation';
       if (btnRenameHeader) btnRenameHeader.classList.add('hidden');
     }
+    updatePinHeaderButton();
   }
 
   function renderMessages(messages) {
@@ -417,10 +679,10 @@
       appendMessageToDOM(msg.role, msg.content, msg.created_at);
     });
 
-    scrollToBottom();
+    scrollToBottomSmooth();
   }
 
-  function appendMessageToDOM(role, content, timestamp) {
+  function appendMessageToDOM(role, content, timestamp, options = {}) {
     const isUser = role === 'user';
     const row = document.createElement('div');
     row.className = `message-row ${isUser ? 'user' : 'assistant'}`;
@@ -445,6 +707,16 @@
           <span class="message-time">${formattedTime}</span>
         </div>
       `;
+      const wrapper = row.querySelector('.message-content-wrapper');
+      const time = row.querySelector('.message-time');
+      if (wrapper && time) {
+        appendAssistantTools(wrapper, time, {
+          sources: options.sources || [],
+          question: options.question || '',
+          showFollowUps: Boolean(options.showFollowUps),
+          answer: content
+        });
+      }
     }
 
     chatMessages.appendChild(row);
@@ -476,195 +748,845 @@
     if (indicator) indicator.remove();
   }
 
-  // --- Sending Message (Streaming SSE) ---
-  async function sendMessage(text) {
-    const message = (text || messageInput.value || '').trim();
-    if (!message || isSending) return;
-
-    // IF NOT AUTHENTICATED: prompt user to sign in / register!
-    if (!currentUser) {
-      sessionStorage.setItem('pending_chat_prompt', message);
-      openAuthPromptModal();
-      return;
-    }
-
-    // Reset input
-    if (messageInput) {
-      messageInput.value = '';
-      messageInput.style.height = 'auto';
-      btnSendMessage.disabled = true;
-    }
-
-    // Hide welcome state if visible
-    if (welcomeState && welcomeState.parentNode === chatMessages) {
-      chatMessages.removeChild(welcomeState);
-    }
-
-    // If no active conversation, create one first
-    if (!currentConversationId) {
-      try {
-        const token = localStorage.getItem('user_token');
-        const res = await fetch('/api/user/conversations', {
-          method: 'POST',
-          headers: {
-            'Authorization': token ? `Bearer ${token}` : '',
-            'Content-Type': 'application/json'
-          },
-          credentials: 'include',
-          body: JSON.stringify({ title: message.slice(0, 40) })
-        });
-        const data = await res.json();
-        const newConv = data.conversation || data.data;
-        currentConversationId = newConv.id;
-        conversations.unshift(newConv);
-        renderConversationList(conversations);
-      } catch (e) {
-        console.error('Error initiating conversation:', e);
-      }
-    }
-
-    // Render user message immediately
-    appendMessageToDOM('user', message, new Date().toISOString());
-    scrollToBottom();
-
-    isSending = true;
-
-    // Create AI bubble immediately (empty) — user sees it right away
-    const streamRow = document.createElement('div');
-    streamRow.className = 'message-row assistant';
-    streamRow.id = 'streamingRow';
-    streamRow.innerHTML = `
+  function createStreamingMessage() {
+    const row = document.createElement('div');
+    row.className = 'message-row assistant';
+    row.innerHTML = `
       <div class="message-avatar bot"><i class="fa-solid fa-robot text-xs"></i></div>
       <div class="message-content-wrapper">
-        <div class="message-bubble" id="streamingBubble">
+        <div class="message-bubble stream-bubble" role="status" aria-live="polite">
           <div class="typing-indicator">
             <span class="typing-dot"></span>
             <span class="typing-dot"></span>
             <span class="typing-dot"></span>
           </div>
         </div>
-        <span class="message-time" id="streamingTime"></span>
+        <span class="message-time stream-time"></span>
       </div>
     `;
-    chatMessages.appendChild(streamRow);
-    scrollToBottom();
+    chatMessages.appendChild(row);
+    return {
+      row,
+      wrapper: row.querySelector('.message-content-wrapper'),
+      bubble: row.querySelector('.stream-bubble'),
+      time: row.querySelector('.stream-time')
+    };
+  }
 
-    const token = localStorage.getItem('user_token');
-    const bubbleEl = document.getElementById('streamingBubble');
-    let accumulated = '';
-    let firstChunk = true;
-
+  function safeHttpUrl(value) {
+    if (typeof value !== 'string' || !value.trim()) return null;
     try {
-      const response = await fetch(`/api/user/conversations/${currentConversationId}/messages/stream`, {
-        method: 'POST',
+      const url = new URL(value, window.location.origin);
+      return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function createAssistantLink(label, href, icon, className) {
+    const safeUrl = safeHttpUrl(href);
+    if (!safeUrl) return null;
+    const link = document.createElement('a');
+    link.className = className;
+    link.href = safeUrl;
+    link.textContent = label;
+    if (icon) {
+      const iconElement = document.createElement('i');
+      iconElement.className = icon;
+      iconElement.setAttribute('aria-hidden', 'true');
+      link.prepend(iconElement);
+    }
+    if (new URL(safeUrl).origin !== window.location.origin) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+    return link;
+  }
+
+  function followUpQuestions(question, sources) {
+    const categories = new Set((sources || []).map(source => source.category));
+    const normalizedQuestion = (question || '').toLowerCase();
+    if (categories.has('projects') || /\b(project|app|application|built)\b/.test(normalizedQuestion)) {
+      return [
+        'What technologies were used?',
+        'What problem does this project solve?',
+        'Show me another project'
+      ];
+    }
+    if (categories.has('services') || /\b(service|hire|work|price|cost)\b/.test(normalizedQuestion)) {
+      return [
+        'How can I discuss a project?',
+        'What services are available?',
+        'Show me related projects'
+      ];
+    }
+    if (categories.has('skills') || /\b(skill|technology|tech stack|experience)\b/.test(normalizedQuestion)) {
+      return [
+        'Which projects use these skills?',
+        'What services can these skills help with?',
+        'How can I get in touch?'
+      ];
+    }
+    return [
+      'Tell me about a related project',
+      'What services are available?',
+      'How can I get in touch?'
+    ];
+  }
+
+  function appendAssistantTools(wrapper, time, { sources = [], question = '', showFollowUps = false, answer = '' } = {}) {
+    const tools = document.createElement('div');
+    tools.className = 'assistant-tools';
+    tools.setAttribute('aria-label', 'Assistant actions');
+
+    if (!answer.startsWith('![') && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function') {
+      const speakButton = document.createElement('button');
+      speakButton.className = 'assistant-tool-button';
+      speakButton.type = 'button';
+      speakButton.setAttribute('aria-label', 'Listen to this answer');
+      speakButton.innerHTML = '<i class="fa-solid fa-volume-high" aria-hidden="true"></i><span>Listen</span>';
+      speakButton.addEventListener('click', () => speakAnswer(answer, speakButton));
+      tools.appendChild(speakButton);
+    }
+
+    const displayedSources = (Array.isArray(sources) ? sources : []).slice(0, 4);
+    if (displayedSources.length) {
+      const sourceContainer = document.createElement('div');
+      sourceContainer.className = 'assistant-sources';
+      const label = document.createElement('span');
+      label.className = 'assistant-sources-label';
+      label.textContent = 'Sources';
+      sourceContainer.appendChild(label);
+      displayedSources.forEach(source => {
+        const safeUrl = safeHttpUrl(source?.url);
+        if (safeUrl) {
+          const link = createAssistantLink(
+            source.title || 'Open source',
+            safeUrl,
+            'fa-solid fa-arrow-up-right-from-square',
+            'assistant-tool-link'
+          );
+          if (link) sourceContainer.appendChild(link);
+        } else if (source?.title) {
+          const name = document.createElement('span');
+          name.className = 'assistant-source-name';
+          name.textContent = source.title;
+          sourceContainer.appendChild(name);
+        }
+      });
+      if (sourceContainer.childElementCount > 1) wrapper.insertBefore(sourceContainer, time);
+    }
+
+    const projectsLink = createAssistantLink(
+      'Explore projects',
+      '/projects.html',
+      'fa-solid fa-code-branch',
+      'assistant-tool-link'
+    );
+    const contactLink = createAssistantLink(
+      'Contact Ghanashyam',
+      '/contact.html',
+      'fa-regular fa-paper-plane',
+      'assistant-tool-link'
+    );
+    if (projectsLink) tools.appendChild(projectsLink);
+    if (contactLink) tools.appendChild(contactLink);
+    if (question && answer) {
+      const improveButton = document.createElement('button');
+      improveButton.className = 'assistant-tool-button';
+      improveButton.type = 'button';
+      improveButton.setAttribute('aria-label', 'Regenerate a better answer');
+      improveButton.innerHTML = '<i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span>Regenerate better</span>';
+      improveButton.addEventListener('click', () => {
+        setQuickAction(null);
+        sendMessage(
+          `Review your previous answer to my question and produce a more accurate, clear, and complete version. ` +
+          `Original question: ${question.slice(0, 900)}\nPrevious answer: ${answer.slice(0, 2000)}`
+        );
+      });
+      tools.appendChild(improveButton);
+    }
+    wrapper.insertBefore(tools, time);
+
+    if (showFollowUps) {
+      const followUps = document.createElement('div');
+      followUps.className = 'assistant-follow-ups';
+      followUps.setAttribute('aria-label', 'Suggested follow-up questions');
+      followUpQuestions(question, sources).forEach(prompt => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'assistant-follow-up';
+        button.textContent = prompt;
+        button.addEventListener('click', () => sendMessage(prompt));
+        followUps.appendChild(button);
+      });
+      wrapper.insertBefore(followUps, time);
+    }
+  }
+
+  function currentSpeechLocale() {
+    const locale = SPEECH_LOCALES[currentLanguage] || SPEECH_LOCALES.auto;
+    return typeof locale === 'function' ? locale() : locale;
+  }
+
+  function speakAnswer(answer, button) {
+    if (!answer || !('speechSynthesis' in window)) return;
+    if (window.speechSynthesis.speaking && activeSpeechButton === button) {
+      window.speechSynthesis.cancel();
+      activeSpeechButton = null;
+      button.setAttribute('aria-pressed', 'false');
+      button.querySelector('span').textContent = 'Listen';
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    if (activeSpeechButton) {
+      activeSpeechButton.setAttribute('aria-pressed', 'false');
+      activeSpeechButton.querySelector('span').textContent = 'Listen';
+    }
+    const utterance = new window.SpeechSynthesisUtterance(answer);
+    utterance.lang = currentSpeechLocale();
+    activeSpeechButton = button;
+    button.setAttribute('aria-pressed', 'true');
+    button.querySelector('span').textContent = 'Stop';
+    utterance.onend = utterance.onerror = () => {
+      if (activeSpeechButton !== button) return;
+      activeSpeechButton = null;
+      button.setAttribute('aria-pressed', 'false');
+      button.querySelector('span').textContent = 'Listen';
+    };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function initChatPreferences() {
+    const storedLanguage = (() => {
+      try { return localStorage.getItem(CHAT_LANGUAGE_KEY); } catch { return null; }
+    })();
+    if (storedLanguage && Object.hasOwn(SPEECH_LOCALES, storedLanguage)) {
+      currentLanguage = storedLanguage;
+    }
+    if (responseLanguage) responseLanguage.value = currentLanguage;
+
+    const storedMode = (() => {
+      try { return localStorage.getItem(CHAT_MODE_KEY); } catch { return null; }
+    })();
+    if (['portfolio', 'recruiter', 'study'].includes(storedMode)) currentMode = storedMode;
+    const storedWebSearch = (() => {
+      try { return localStorage.getItem(CHAT_SEARCH_KEY); } catch { return null; }
+    })();
+    webSearchEnabled = storedWebSearch !== 'false';
+    if (assistantMode) assistantMode.value = currentMode;
+    updateAssistantModeHint();
+    updateWebSearchButton();
+
+    responseLanguage?.addEventListener('change', () => {
+      currentLanguage = responseLanguage.value;
+      try { localStorage.setItem(CHAT_LANGUAGE_KEY, currentLanguage); } catch { /* preference is optional */ }
+      persistAssistantPreferences();
+    });
+
+    assistantMode?.addEventListener('change', () => {
+      currentMode = ['portfolio', 'recruiter', 'study'].includes(assistantMode.value) ? assistantMode.value : 'portfolio';
+      try { localStorage.setItem(CHAT_MODE_KEY, currentMode); } catch { /* preference is optional */ }
+      updateAssistantModeHint();
+      persistAssistantPreferences();
+    });
+  }
+
+  async function loadUserPreferences() {
+    try {
+      const token = localStorage.getItem('user_token');
+      const response = await fetch('/api/user/assistant/preferences', {
+        headers: { 'Authorization': token ? `Bearer ${token}` : '' },
+        credentials: 'include'
+      });
+      if (!response.ok) throw new Error(`Preferences could not be loaded (${response.status}).`);
+      const result = await response.json();
+      const preferences = result.data || {};
+      if (Object.hasOwn(SPEECH_LOCALES, preferences.response_language)) {
+        currentLanguage = preferences.response_language;
+        if (responseLanguage) responseLanguage.value = currentLanguage;
+      }
+      if (['portfolio', 'recruiter', 'study'].includes(preferences.assistant_mode)) {
+        currentMode = preferences.assistant_mode;
+        if (assistantMode) assistantMode.value = currentMode;
+      }
+      if (typeof preferences.web_search_enabled === 'boolean' || preferences.web_search_enabled === 0 || preferences.web_search_enabled === 1) {
+        webSearchEnabled = Boolean(preferences.web_search_enabled);
+      }
+      try {
+        localStorage.setItem(CHAT_LANGUAGE_KEY, currentLanguage);
+        localStorage.setItem(CHAT_MODE_KEY, currentMode);
+        localStorage.setItem(CHAT_SEARCH_KEY, String(webSearchEnabled));
+      } catch { /* Local preferences are a fallback when offline. */ }
+      updateAssistantModeHint();
+      updateWebSearchButton();
+    } catch (error) {
+      console.error('Could not sync assistant preferences:', error);
+    }
+  }
+
+  async function persistAssistantPreferences() {
+    if (!currentUser) return;
+    try {
+      const token = localStorage.getItem('user_token');
+      const response = await fetch('/api/user/assistant/preferences', {
+        method: 'PUT',
         headers: {
           'Authorization': token ? `Bearer ${token}` : '',
           'Content-Type': 'application/json'
         },
         credentials: 'include',
-        body: JSON.stringify({ message })
+        body: JSON.stringify({
+          response_language: currentLanguage,
+          assistant_mode: currentMode,
+          web_search_enabled: webSearchEnabled
+        })
       });
+      if (!response.ok) throw new Error(`Preferences could not be saved (${response.status}).`);
+    } catch (error) {
+      console.error('Could not save assistant preferences:', error);
+      if (assistantModeHint) assistantModeHint.textContent = 'Your preference could not be saved to your account. It is still saved on this device.';
+    }
+  }
 
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.message || 'Failed to get AI response');
+  function updateWebSearchButton() {
+    if (!btnWebSearch) return;
+    btnWebSearch.setAttribute('aria-pressed', String(webSearchEnabled));
+    btnWebSearch.setAttribute('aria-label', `Web search is ${webSearchEnabled ? 'on' : 'off'}`);
+    btnWebSearch.title = `Web search ${webSearchEnabled ? 'on' : 'off'}`;
+    btnWebSearch.classList.toggle('is-active', webSearchEnabled);
+    if (webSearchState) webSearchState.textContent = webSearchEnabled ? 'On' : 'Off';
+  }
+
+  function updateAssistantModeHint() {
+    if (!assistantModeHint) return;
+    assistantModeHint.textContent = currentMode === 'recruiter'
+      ? 'Recruiter Copilot: evidence-based CVs, cover letters, and interview preparation.'
+      : currentMode === 'study'
+        ? 'Study Mode: clear explanations, worked examples, and optional self-check quizzes.'
+        : 'Ask about the portfolio, search the web, or use a quick action to transform text.';
+  }
+
+  function setQuickAction(action) {
+    selectedQuickAction = Object.hasOwn(CHAT_ACTIONS, action) ? action : null;
+    document.querySelectorAll('.quick-action').forEach(button => {
+      const selected = button.dataset.action === selectedQuickAction;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    if (messageInput && selectedQuickAction) {
+      messageInput.placeholder = `${selectedQuickAction === 'code' ? 'Paste code to fix…' : `Type text to ${selectedQuickAction}…`}`;
+    } else {
+      updateComposerPlaceholder();
+    }
+  }
+
+  function updateComposerPlaceholder() {
+    if (messageInput) messageInput.placeholder = 'Ask AI...';
+  }
+
+  function applyQuickAction(message) {
+    if (!selectedQuickAction) return message;
+    const transformed = `${CHAT_ACTIONS[selectedQuickAction]}\n\n${message}`;
+    setQuickAction(null);
+    return transformed.slice(0, 4000);
+  }
+
+  function showAssistantNotice(message, isError = false) {
+    if (!assistantModeHint) return;
+    assistantModeHint.textContent = message;
+    assistantModeHint.classList.toggle('notice-error', isError);
+  }
+
+  function initAssistantTools() {
+    document.querySelectorAll('.quick-action').forEach(button => {
+      button.addEventListener('click', () => {
+        const action = button.dataset.action;
+        if (selectedQuickAction === action) {
+          setQuickAction(null);
+          closeComposerMenu();
+          return;
+        }
+        setQuickAction(action);
+        closeComposerMenu();
+        if (messageInput?.value.trim()) sendMessage();
+        else messageInput?.focus();
+      });
+    });
+    btnWebSearch?.addEventListener('click', () => {
+      webSearchEnabled = !webSearchEnabled;
+      try { localStorage.setItem(CHAT_SEARCH_KEY, String(webSearchEnabled)); } catch { /* Account preference still syncs. */ }
+      updateWebSearchButton();
+      persistAssistantPreferences();
+    });
+    chatFileInput?.addEventListener('change', () => {
+      const file = chatFileInput.files?.[0];
+      if (file) uploadChatFile(file);
+      chatFileInput.value = '';
+      closeComposerMenu();
+    });
+    btnRemoveAttachment?.addEventListener('click', clearSelectedAttachment);
+    btnKnowledgeToggle?.addEventListener('click', () => {
+      closeComposerMenu();
+      const open = knowledgePanel?.classList.toggle('hidden') === false;
+      btnKnowledgeToggle.setAttribute('aria-expanded', String(open));
+      if (open) loadKnowledgeDocuments();
+    });
+  }
+
+  function initKnowledgeTools() {
+    knowledgeFileInput?.addEventListener('change', () => {
+      const file = knowledgeFileInput.files?.[0];
+      if (file) uploadKnowledgeDocument(file);
+      knowledgeFileInput.value = '';
+    });
+  }
+
+  async function uploadUserFile(file, endpoint) {
+    const token = localStorage.getItem('user_token');
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Authorization': token ? `Bearer ${token}` : '' },
+      credentials: 'include',
+      body: formData
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(result?.message || `Upload failed (${response.status}).`);
+    return result;
+  }
+
+  async function deleteUploadedImage(imageId) {
+    const token = localStorage.getItem('user_token');
+    const response = await fetch(`/api/user/assistant/images/${encodeURIComponent(imageId)}`, {
+      method: 'DELETE',
+      headers: { Authorization: token ? 'B' + 'earer ' + token : '' },
+      credentials: 'include'
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(result?.message || `Image removal failed (${response.status}).`);
+  }
+
+  async function clearSelectedAttachment() {
+    const attachment = selectedAttachment;
+    selectedAttachment = null;
+    attachmentChip?.classList.add('hidden');
+    if (attachmentName) attachmentName.textContent = '';
+    if (attachment?.imageId) {
+      try {
+        await deleteUploadedImage(attachment.imageId);
+      } catch (error) {
+        console.error('Private image removal failed:', error);
+        showAssistantNotice(error.message, true);
       }
+    }
+  }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop(); // keep incomplete last line
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith('data:')) continue;
-          const raw = trimmed.slice(5).trim();
-          if (!raw) continue;
-
-          try {
-            const parsed = JSON.parse(raw);
-
-            // event: chunk — new token arrived
-            if (parsed.delta !== undefined) {
-              if (firstChunk) {
-                firstChunk = false;
-                if (bubbleEl) bubbleEl.innerHTML = ''; // clear typing dots
-              }
-              accumulated += parsed.delta;
-              // Live render markdown as chunks arrive
-              if (bubbleEl) {
-                bubbleEl.innerHTML = parseMarkdown(accumulated);
-                attachCopyCodeListeners(streamRow);
-              }
-              scrollToBottom();
-            }
-
-            // event: done — final metadata
-            if (parsed.aiMessage) {
-              const finalBubble = document.getElementById('streamingBubble');
-              const timeEl = document.getElementById('streamingTime');
-              if (finalBubble) {
-                finalBubble.innerHTML = parseMarkdown(parsed.aiMessage.content || accumulated);
-                attachCopyCodeListeners(streamRow);
-              }
-              if (timeEl) timeEl.textContent = formatTime(parsed.aiMessage.created_at || new Date().toISOString());
-              streamRow.id = '';
-
-              // Update conversation title if changed
-              if (parsed.conversation?.title) {
-                if (currentConversationTitle) currentConversationTitle.textContent = parsed.conversation.title;
-                const convInList = conversations.find(c => c.id === currentConversationId);
-                if (convInList) {
-                  convInList.title = parsed.conversation.title;
-                  renderConversationList(conversations);
-                }
-              }
-              scrollToBottom();
-            }
-
-            // event: error
-            if (parsed.message && !parsed.aiMessage && !parsed.delta) {
-              throw new Error(parsed.message);
-            }
-
-          } catch (parseErr) {
-            // Ignore JSON parse errors on partial chunks
-          }
+  async function uploadChatFile(file) {
+    if (!currentUser) {
+      openAuthPromptModal();
+      return;
+    }
+    const isImage = file.type.startsWith('image/');
+    showAssistantNotice(`Uploading ${file.name}…`);
+    try {
+      const result = await uploadUserFile(
+        file,
+        isImage ? '/api/user/assistant/images' : '/api/user/assistant/documents'
+      );
+      const previousAttachment = selectedAttachment;
+      let cleanupError = null;
+      selectedAttachment = isImage
+        ? { imageId: result.imageId, name: result.fileName }
+        : { documentId: result.document?.id, name: result.document?.file_name };
+      if (!selectedAttachment.imageId && !selectedAttachment.documentId) throw new Error('The upload did not return a usable attachment.');
+      if (previousAttachment?.imageId) {
+        try {
+          await deleteUploadedImage(previousAttachment.imageId);
+        } catch (error) {
+          console.error('Previous private image cleanup failed:', error);
+          cleanupError = error;
         }
       }
+      if (attachmentName) attachmentName.textContent = selectedAttachment.name;
+      attachmentChip?.classList.remove('hidden');
+      const uploadNotice = isImage
+        ? 'Image attached. Ask a question to understand what is in it.'
+        : 'Document attached and added to your private Personal Knowledge.';
+      showAssistantNotice(cleanupError
+        ? `${uploadNotice} Previous image cleanup failed: ${cleanupError.message}`
+        : uploadNotice, Boolean(cleanupError));
+      if (!isImage) loadKnowledgeDocuments();
+    } catch (error) {
+      console.error('Chat attachment upload failed:', error);
+      showAssistantNotice(error.message, true);
+    }
+  }
 
-    } catch (err) {
-      console.error('Stream send message error:', err);
-      // Remove the streaming bubble and show error
-      document.getElementById('streamingRow')?.remove();
+  async function uploadKnowledgeDocument(file) {
+    if (!currentUser) {
+      openAuthPromptModal();
+      return;
+    }
+    showAssistantNotice(`Adding ${file.name} to Personal Knowledge…`);
+    try {
+      await uploadUserFile(file, '/api/user/assistant/documents');
+      await loadKnowledgeDocuments();
+      showAssistantNotice(`${file.name} is now available in your private Personal Knowledge.`);
+    } catch (error) {
+      console.error('Personal knowledge upload failed:', error);
+      showAssistantNotice(error.message, true);
+    }
+  }
 
-      const errRow = document.createElement('div');
-      errRow.className = 'message-row assistant';
-      errRow.innerHTML = `
-        <div class="message-avatar bot" style="background:#ef4444;"><i class="fa-solid fa-triangle-exclamation text-xs"></i></div>
-        <div class="message-content-wrapper">
-          <div class="message-bubble" style="border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;">
-            <p>Sorry, I encountered an issue: <strong>${escapeHtml(err.message)}</strong></p>
-            <button class="mt-2 text-xs px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-semibold border border-rose-500/30 transition-colors btn-retry-msg">Retry</button>
-          </div>
-        </div>
-      `;
-      chatMessages.appendChild(errRow);
-      errRow.querySelector('.btn-retry-msg').addEventListener('click', () => {
-        errRow.remove();
-        sendMessage(message);
+  async function loadKnowledgeDocuments() {
+    if (!currentUser || !knowledgeDocumentList) {
+      if (knowledgeDocumentList) knowledgeDocumentList.textContent = 'Sign in to manage your personal documents.';
+      return;
+    }
+    try {
+      const token = localStorage.getItem('user_token');
+      const response = await fetch('/api/user/assistant/documents', {
+        headers: { 'Authorization': token ? `Bearer ${token}` : '' },
+        credentials: 'include'
       });
-      scrollToBottom();
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.message || `Knowledge could not be loaded (${response.status}).`);
+      knowledgeDocumentList.replaceChildren();
+      if (!result.documents?.length) {
+        knowledgeDocumentList.textContent = 'No documents yet. Add a PDF, DOCX, or XLSX to give the assistant personal context.';
+        return;
+      }
+      result.documents.forEach(item => {
+        const row = window.document.createElement('div');
+        row.className = 'knowledge-document';
+        const name = window.document.createElement('span');
+        name.textContent = item.file_name;
+        const remove = window.document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'knowledge-remove-button';
+        remove.title = 'Remove document';
+        remove.setAttribute('aria-label', `Remove ${item.file_name}`);
+        remove.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i>';
+        remove.addEventListener('click', () => deleteKnowledgeDocument(item.id));
+        row.append(name, remove);
+        knowledgeDocumentList.appendChild(row);
+      });
+    } catch (error) {
+      console.error('Personal knowledge could not be loaded:', error);
+      knowledgeDocumentList.textContent = error.message;
+    }
+  }
+
+  async function deleteKnowledgeDocument(id) {
+    try {
+      const token = localStorage.getItem('user_token');
+      const response = await fetch(`/api/user/assistant/documents/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': token ? `Bearer ${token}` : '' },
+        credentials: 'include'
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.message || `Document could not be deleted (${response.status}).`);
+      if (selectedAttachment?.documentId === id) {
+        await clearSelectedAttachment();
+      }
+      await loadKnowledgeDocuments();
+      showAssistantNotice('Document removed from your Personal Knowledge.');
+    } catch (error) {
+      console.error('Personal knowledge document could not be deleted:', error);
+      showAssistantNotice(error.message, true);
+    }
+  }
+
+  function recordGuestSuccess() {
+    const newCount = incrementGuestCount();
+    updateGuestCounter();
+    const remaining = Math.max(0, GUEST_LIMIT - newCount);
+    const countEl = conversationList?.querySelector('.guest-remaining-count');
+    if (countEl) {
+      countEl.innerHTML = remaining > 0
+        ? `You have <strong class="text-indigo-300">${remaining} free message${remaining === 1 ? '' : 's'}</strong> remaining.<br>Sign in to unlock unlimited access.`
+        : 'You have used all 3 free messages.<br>Sign in for unlimited access.';
+    }
+    if (newCount >= GUEST_LIMIT) setTimeout(() => openModal(guestLimitModal), 800);
+  }
+
+  async function ensureConversation(controller, title) {
+    if (currentConversationId) return;
+    const token = localStorage.getItem('user_token');
+    const response = await fetch('/api/user/conversations', {
+      method: 'POST',
+      headers: { 'Authorization': token ? 'Bearer ' + token : '', 'Content-Type': 'application/json' },
+      credentials: 'include',
+      signal: controller.signal,
+      body: JSON.stringify({ title: title.slice(0, 40) })
+    });
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+      throw new Error(errorData?.message || `Could not create a conversation (${response.status}).`);
+    }
+    const data = await response.json();
+    const conversation = data.conversation || data.data;
+    if (!conversation?.id) throw new Error('The conversation could not be created. Please try again.');
+    currentConversationId = conversation.id;
+    conversations.unshift(conversation);
+    renderConversationList(conversations);
+  }
+
+  function showStreamError(bubble, time, error) {
+    const message = error?.name === 'AbortError'
+      ? 'The request timed out or was interrupted. Please try again.'
+      : error?.message || 'The AI could not respond. Please try again.';
+    if (bubble) {
+      bubble.classList.add('message-error');
+      bubble.innerHTML = `<p>${escapeHtml(message)}</p>`;
+      bubble.removeAttribute('aria-live');
+      bubble.setAttribute('role', 'alert');
+    }
+    if (time) time.textContent = formatTime(new Date().toISOString());
+    scrollToBottom();
+  }
+
+  async function consumeEventStream(response, onDelta, onComplete, onStatus = () => {}) {
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+      throw new Error(errorData?.message || `The request failed (${response.status}).`);
+    }
+    if (!response.body?.getReader) {
+      throw new Error('The server did not provide a readable response stream.');
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let completed = false;
+
+    const processFrame = frame => {
+      const lines = frame.split(/\r?\n/);
+      const eventType = lines.find(line => line.startsWith('event:'))?.slice(6).trim();
+      const data = lines
+        .filter(line => line.startsWith('data:'))
+        .map(line => line.slice(5).trim())
+        .filter(Boolean);
+      for (const raw of data) {
+        let event;
+        try {
+          event = JSON.parse(raw);
+        } catch {
+          continue;
+        }
+        if (eventType === 'error' || event.error) {
+          throw new Error(event.message || 'The AI request failed.');
+        }
+        if (eventType === 'status' && typeof event.message === 'string') onStatus(event.message);
+        if (typeof event.delta === 'string' && event.delta) onDelta(event.delta);
+        if (event.aiMessage || event.done) {
+          onComplete(event);
+          completed = true;
+          return;
+        }
+      }
+    };
+
+    while (!completed) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const frames = buffer.split(/\r?\n\r?\n/);
+      buffer = frames.pop() || '';
+      for (const frame of frames) {
+        processFrame(frame);
+        if (completed) break;
+      }
+    }
+
+    buffer += decoder.decode();
+    if (!completed && buffer.trim()) processFrame(buffer);
+    if (!completed) throw new Error('The response stream ended before the AI finished replying.');
+  }
+
+  function prepareMessage(message) {
+    setChatState('sending');
+    if (messageInput) {
+      messageInput.value = '';
+      messageInput.style.height = 'auto';
+    }
+    if (welcomeState && welcomeState.parentNode === chatMessages) {
+      chatMessages.removeChild(welcomeState);
+    }
+    appendMessageToDOM('user', message, new Date().toISOString());
+    scrollToBottom(true);
+    const stream = createStreamingMessage();
+    scrollToBottom(true);
+    return stream;
+  }
+
+  function createRequestController(timeoutMs = 60000) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    return { controller, timeout };
+  }
+
+  async function sendMessage(text) {
+    const rawMessage = (text || (messageInput ? messageInput.value : '') || '').trim();
+    if (!rawMessage || chatState === 'sending' || chatState === 'ai_typing') return;
+    const message = applyQuickAction(rawMessage);
+    const attachment = selectedAttachment ? { ...selectedAttachment } : null;
+
+    if (!currentUser) {
+      if (attachment) {
+        openAuthPromptModal();
+        return;
+      }
+      if (isGuestLimitReached()) {
+        openModal(guestLimitModal);
+        return;
+      }
+      await sendGuestMessage(message);
+      return;
+    }
+
+    const stream = prepareMessage(message);
+    const { controller, timeout } = createRequestController();
+    let accumulated = '';
+
+    try {
+      await ensureConversation(controller, message);
+
+      setChatState('ai_typing');
+      const token = localStorage.getItem('user_token');
+      const response = await fetch(`/api/user/conversations/${currentConversationId}/messages/stream`, {
+        method: 'POST',
+        headers: { 'Authorization': token ? `Bearer ${token}` : '', 'Content-Type': 'application/json' },
+        credentials: 'include',
+        signal: controller.signal,
+        body: JSON.stringify({
+          message,
+          language: currentLanguage,
+          mode: currentMode,
+          web_search_enabled: webSearchEnabled,
+          documentId: attachment?.documentId,
+          imageId: attachment?.imageId
+        })
+      });
+
+      await consumeEventStream(response, delta => {
+        accumulated += delta;
+        if (stream.bubble) {
+          stream.bubble.innerHTML = parseMarkdown(accumulated);
+          attachCopyCodeListeners(stream.row);
+        }
+        scrollToBottom();
+      }, event => {
+        const content = event.aiMessage?.content || accumulated;
+        if (stream.bubble) {
+          stream.bubble.innerHTML = parseMarkdown(content);
+          attachCopyCodeListeners(stream.row);
+        }
+        if (stream.time) {
+          stream.time.textContent = formatTime(event.aiMessage?.created_at || new Date().toISOString());
+        }
+        if (stream.wrapper && stream.time) {
+          appendAssistantTools(stream.wrapper, stream.time, {
+            sources: event.sources || [],
+            question: message,
+            showFollowUps: true,
+            answer: event.aiMessage?.content || accumulated
+          });
+        }
+        if (event.conversation?.title) {
+          if (currentConversationTitle) currentConversationTitle.textContent = event.conversation.title;
+          const conversation = conversations.find(item => item.id === currentConversationId);
+          if (conversation) {
+            conversation.title = event.conversation.title;
+            renderConversationList(conversations);
+          }
+        }
+        scrollToBottom();
+      });
+
+      selectedAttachment = null;
+      attachmentChip?.classList.add('hidden');
+      setChatState('success');
+    } catch (error) {
+      console.error('Authenticated chat request failed:', error);
+      setChatState('error');
+      showStreamError(stream.bubble, stream.time, error);
     } finally {
-      isSending = false;
-      if (messageInput) messageInput.focus();
+      clearTimeout(timeout);
+      setChatState('idle');
+    }
+  }
+
+  let guestHistory = [];
+
+  async function sendGuestMessage(message) {
+    if (chatState === 'sending' || chatState === 'ai_typing') return;
+    const stream = prepareMessage(message);
+    const { controller, timeout } = createRequestController();
+    let accumulated = '';
+    let finalAnswer = '';
+    let succeeded = false;
+
+    try {
+      setChatState('ai_typing');
+      const response = await fetch('/api/guest/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          message,
+          history: guestHistory,
+          language: currentLanguage,
+          mode: currentMode,
+          web_search_enabled: webSearchEnabled
+        })
+      });
+
+      await consumeEventStream(response, delta => {
+        accumulated += delta;
+        if (stream.bubble) {
+          stream.bubble.innerHTML = parseMarkdown(accumulated);
+          attachCopyCodeListeners(stream.row);
+        }
+        scrollToBottom();
+      }, event => {
+        finalAnswer = event.answer || accumulated;
+        if (!finalAnswer.trim()) throw new Error('The AI returned an empty response. Please try again.');
+        if (stream.bubble) {
+          stream.bubble.innerHTML = parseMarkdown(finalAnswer);
+          attachCopyCodeListeners(stream.row);
+        }
+        if (stream.time) stream.time.textContent = formatTime(new Date().toISOString());
+        if (stream.wrapper && stream.time) {
+          appendAssistantTools(stream.wrapper, stream.time, {
+            sources: event.sources || [],
+            question: message,
+            showFollowUps: true,
+            answer: finalAnswer
+          });
+        }
+        scrollToBottom();
+      });
+
+      guestHistory.push({ role: 'user', content: message });
+      guestHistory.push({ role: 'assistant', content: finalAnswer });
+      if (guestHistory.length > 6) guestHistory = guestHistory.slice(-6);
+      succeeded = true;
+      setChatState('success');
+    } catch (error) {
+      console.error('Guest chat request failed:', error);
+      setChatState('error');
+      showStreamError(stream.bubble, stream.time, error);
+    } finally {
+      clearTimeout(timeout);
+      if (succeeded) {
+        recordGuestSuccess();
+      }
+      setChatState('idle');
     }
   }
 
@@ -689,6 +1611,7 @@
     closeModal(deleteModal);
     closeModal(authPromptModal);
     closeModal(logoutModal);
+    closeModal(guestLimitModal);
   }
 
   function openAuthPromptModal() {
@@ -796,10 +1719,7 @@
       messageInput.style.height = 'auto';
       const newHeight = Math.min(messageInput.scrollHeight, 180);
       messageInput.style.height = `${newHeight}px`;
-
-      if (btnSendMessage) {
-        btnSendMessage.disabled = messageInput.value.trim().length === 0;
-      }
+      updateChatControls();
     });
 
     messageInput.addEventListener('keydown', (e) => {
@@ -808,6 +1728,11 @@
         sendMessage();
       }
     });
+
+    chatMessages?.addEventListener('scroll', () => {
+      const distanceFromBottom = chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight;
+      shouldAutoScroll = distanceFromBottom <= 120;
+    }, { passive: true });
   }
 
   function initEventListeners() {
@@ -818,6 +1743,9 @@
     // Rename current header button
     btnRenameHeader?.addEventListener('click', () => {
       if (currentConversationId) openRenameModal(currentConversationId);
+    });
+    btnPinHeader?.addEventListener('click', () => {
+      if (currentConversationId) togglePinnedConversation(currentConversationId);
     });
 
     // Form submit
@@ -850,19 +1778,27 @@
       if (e.target === logoutModal) closeModal(logoutModal);
     });
 
-    // Prompt Chips in Welcome State
+    // Prompt Chips in Welcome State — guests CAN use chips (count applies)
     document.querySelectorAll('.prompt-chip').forEach(chip => {
       chip.addEventListener('click', () => {
         const prompt = chip.dataset.prompt;
         if (prompt) {
-          if (!currentUser) {
-            sessionStorage.setItem('pending_chat_prompt', prompt);
-            openAuthPromptModal();
-          } else {
-            sendMessage(prompt);
+          if (chip.dataset.action === 'study') {
+            if (assistantMode) assistantMode.value = 'study';
+            currentMode = 'study';
+            updateAssistantModeHint();
+            persistAssistantPreferences();
           }
+          setQuickAction(null);
+          sendMessage(prompt); // sendMessage handles guest limit check internally
         }
       });
+    });
+
+    // Guest Limit Modal events
+    btnDismissGuestLimit?.addEventListener('click', () => closeModal(guestLimitModal));
+    guestLimitModal?.addEventListener('click', (e) => {
+      if (e.target === guestLimitModal) closeModal(guestLimitModal);
     });
 
     // Rename Modal events
@@ -901,13 +1837,16 @@
     if (mobileOverlay) mobileOverlay.classList.remove('active');
   }
 
-  function scrollToBottom() {
-    if (chatMessages) {
-      chatMessages.scrollTo({
-        top: chatMessages.scrollHeight,
-        behavior: 'smooth'
-      });
-    }
+  function scrollToBottom(force = false) {
+    if (!chatMessages) return;
+    if (!force && !shouldAutoScroll) return;
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    shouldAutoScroll = true;
+  }
+
+  function scrollToBottomSmooth() {
+    if (!chatMessages) return;
+    chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
   }
 
   // --- Copy Code to Clipboard ---

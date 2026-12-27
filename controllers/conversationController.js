@@ -30,7 +30,7 @@ async function listConversations(req, res, next) {
     let query, params;
     if (search) {
       query = `
-        SELECT c.id, c.title, c.status, c.last_message_at, c.created_at, c.updated_at,
+        SELECT c.id, c.title, c.status, c.is_pinned, c.last_message_at, c.created_at, c.updated_at,
                (SELECT content FROM ai_messages WHERE conversation_id = c.id ORDER BY created_at DESC LIMIT 1) AS last_message_preview,
                (SELECT COUNT(*) FROM ai_messages WHERE conversation_id = c.id) AS message_count
         FROM ai_conversations c
@@ -38,18 +38,18 @@ async function listConversations(req, res, next) {
           AND (c.title ILIKE $2 OR EXISTS (
             SELECT 1 FROM ai_messages m WHERE m.conversation_id = c.id AND m.content ILIKE $2
           ))
-        ORDER BY c.last_message_at DESC
+        ORDER BY c.is_pinned DESC, c.last_message_at DESC
         LIMIT $3 OFFSET $4
       `;
       params = [userId, `%${search}%`, limit, offset];
     } else {
       query = `
-        SELECT c.id, c.title, c.status, c.last_message_at, c.created_at, c.updated_at,
+        SELECT c.id, c.title, c.status, c.is_pinned, c.last_message_at, c.created_at, c.updated_at,
                (SELECT content FROM ai_messages WHERE conversation_id = c.id ORDER BY created_at DESC LIMIT 1) AS last_message_preview,
                (SELECT COUNT(*) FROM ai_messages WHERE conversation_id = c.id) AS message_count
         FROM ai_conversations c
         WHERE c.user_id = $1 AND c.status = 'active'
-        ORDER BY c.last_message_at DESC
+        ORDER BY c.is_pinned DESC, c.last_message_at DESC
         LIMIT $2 OFFSET $3
       `;
       params = [userId, limit, offset];
@@ -176,7 +176,20 @@ async function updateConversation(req, res, next) {
     const convId = parseInt(req.params.id, 10);
     if (!Number.isSafeInteger(convId) || convId < 1) return sendError(res, 400, 'Invalid conversation ID.');
 
-    const { title } = req.body;
+    if (typeof req.body?.is_pinned === 'boolean' && req.body?.title === undefined) {
+      const pinned = await db.query(
+        'UPDATE ai_conversations SET is_pinned = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND user_id = $3',
+        [req.body.is_pinned, convId, userId]
+      );
+      if (!pinned.rowCount) return sendError(res, 404, 'Conversation not found.');
+      return res.json({
+        success: true,
+        message: req.body.is_pinned ? 'Conversation pinned.' : 'Conversation unpinned.',
+        conversation: { id: convId, is_pinned: req.body.is_pinned }
+      });
+    }
+
+    const { title } = req.body || {};
     if (!title || typeof title !== 'string' || title.trim().length < 1) {
       return sendError(res, 400, 'Title is required.');
     }
@@ -275,7 +288,16 @@ async function sendMessage(req, res, next) {
     let sources = [];
 
     try {
-      const result = await aiController.generateAnswerForChat({ question, history: historyForAI });
+      const result = await aiController.generateAnswerForChat({
+        question,
+        history: historyForAI,
+        language: req.body?.language,
+        mode: req.body?.mode,
+        userId,
+        documentId: req.body?.documentId,
+        imageId: req.body?.imageId,
+        webSearchEnabled: req.body?.web_search_enabled
+      });
       answer = result.answer;
       model = result.model || model;
       sources = result.sources || [];
@@ -369,6 +391,11 @@ async function streamMessage(req, res, next) {
     }
     const conversation = convResult.rows[0];
 
+    const aiController = require('./aiAssistantController');
+    if (!aiController.hasProviderKey()) {
+      return sendError(res, 503, 'The AI service is not configured. Please contact the site administrator.');
+    }
+
     // Save user message first
     const userMsgResult = await db.query(
       'INSERT INTO ai_messages (conversation_id, user_id, role, content) VALUES ($1, $2, $3, $4) RETURNING id, created_at',
@@ -393,9 +420,9 @@ async function streamMessage(req, res, next) {
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders();
 
-    const aiController = require('./aiAssistantController');
     let answer = '';
     let model = 'openai/gpt-4.1-mini';
+    let sources = [];
 
     // Helper to send SSE events
     const sendEvent = (event, data) => {
@@ -406,15 +433,22 @@ async function streamMessage(req, res, next) {
       const result = await aiController.streamAnswerForChat({
         question,
         history: historyForAI,
+        language: req.body?.language,
+        mode: req.body?.mode,
+        userId,
+        documentId: req.body?.documentId,
+        imageId: req.body?.imageId,
+        webSearchEnabled: req.body?.web_search_enabled,
         onChunk: (delta) => {
           sendEvent('chunk', { delta });
         }
       });
       answer = result.answer;
       model = result.model || model;
+      sources = result.sources || [];
     } catch (aiErr) {
       console.error('Streaming AI error:', aiErr?.message || aiErr);
-      sendEvent('error', { message: aiErr?.message || 'AI failed to generate a response.' });
+      sendEvent('error', { message: 'The assistant could not generate a response right now. Please try again shortly.' });
       res.end();
       return;
     }
@@ -448,6 +482,7 @@ async function streamMessage(req, res, next) {
     sendEvent('done', {
       userMessage: { id: userMsg.id, role: 'user', content: question, created_at: userMsg.created_at },
       aiMessage: { id: aiMsg.id, role: 'assistant', content: answer, model, created_at: aiMsg.created_at },
+      sources,
       conversation: { id: convId, title: updatedTitle }
     });
 
@@ -471,4 +506,3 @@ module.exports = {
   sendMessage,
   streamMessage
 };
-

@@ -13,10 +13,11 @@ body.cookie-gate-locked {
   position: fixed;
   inset: 0;
   z-index: 999999;
+  box-sizing: border-box;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding: 1.5rem 0.75rem 2.5rem;
+  padding: 1rem;
   background-color: rgba(3, 7, 18, 0.94);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -26,6 +27,8 @@ body.cookie-gate-locked {
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: #f8fafc;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -45,6 +48,7 @@ body.cookie-gate-locked {
   background: radial-gradient(circle, rgba(99, 102, 241, 0.22) 0%, rgba(99, 102, 241, 0) 70%);
   filter: blur(40px);
   pointer-events: none;
+  z-index: 0;
 }
 
 .cookie-gate-glow-2 {
@@ -56,24 +60,41 @@ body.cookie-gate-locked {
   background: radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0) 70%);
   filter: blur(45px);
   pointer-events: none;
+  z-index: 0;
 }
 
 /* Main Modal Card */
 .cookie-gate-card {
   position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 580px;
-  margin: auto 0;
+  max-height: calc(100svh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
   display: flex;
   flex-direction: column;
+  flex: 0 1 auto;
   background: linear-gradient(145deg, rgba(15, 23, 42, 0.98), rgba(8, 14, 28, 0.99));
   border: 1px solid rgba(99, 102, 241, 0.3);
   box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8),
               0 0 40px -10px rgba(99, 102, 241, 0.2);
   border-radius: 1.5rem;
-  overflow: visible;
+  /* overflow:hidden keeps the border-radius visual. The BODY child scrolls
+     internally (overflow-y:auto + min-height:0 + flex:1 1 auto) so content
+     is never clipped — only the rounded corners are applied here. */
+  overflow: hidden;
   box-sizing: border-box;
-  animation: cookieGatePop 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: cookieGatePop 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cookie-gate-exit-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
 }
 
 @keyframes cookieGatePop {
@@ -87,11 +108,38 @@ body.cookie-gate-locked {
   }
 }
 
-/* Header */
+/* Header — flex: 0 0 auto keeps it fixed at top; body scrolls below it */
 .cookie-gate-header {
   padding: 1.5rem 1.75rem 1.15rem;
   border-bottom: 1px solid rgba(30, 41, 59, 0.8);
   background: linear-gradient(180deg, rgba(30, 41, 59, 0.3), transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.cookie-gate-header:active {
+  cursor: grabbing;
+}
+
+.cookie-gate-drag-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #94a3b8;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.cookie-gate-drag-hint svg {
+  flex: 0 0 auto;
 }
 
 .cookie-gate-badge {
@@ -107,8 +155,46 @@ body.cookie-gate-locked {
   background: rgba(99, 102, 241, 0.12);
   color: #a5b4fc;
   border: 1px solid rgba(99, 102, 241, 0.3);
-  margin-bottom: 0.65rem;
+  margin-bottom: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
+
+.cookie-gate-close {
+  display: inline-flex;
+  flex: 0 0 2.75rem;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 0.75rem;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  cursor: pointer;
+  touch-action: manipulation;
+  /* Ensure nothing can sit above this button */
+  pointer-events: auto !important;
+  position: relative;
+  z-index: 9999;
+  /* Expand tap target on touch devices without changing visual size */
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cookie-gate-close:hover {
+  background: #334155;
+  border-color: #cbd5e1;
+}
+
+.cookie-gate-close:focus-visible {
+  outline: 3px solid #a5b4fc;
+  outline-offset: 2px;
+}
+
+.cookie-gate-intro { min-width: 0; }
 
 .cookie-gate-title {
   font-size: 1.25rem;
@@ -119,6 +205,8 @@ body.cookie-gate-locked {
   align-items: center;
   gap: 0.5rem;
   margin: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .cookie-gate-subtitle {
@@ -126,14 +214,21 @@ body.cookie-gate-locked {
   color: #94a3b8;
   margin-top: 0.35rem;
   line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
-/* Content Body */
+/* Content Body — scrolls when content is taller than available space */
 .cookie-gate-body {
+  flex: 1 1 auto;
+  /* min-height: 0 is CRITICAL for flex children to shrink and allow overflow-y scroll */
+  min-height: 0;
   padding: 1.35rem 1.75rem;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  max-height: 55vh;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -546,7 +641,8 @@ body.cookie-gate-locked {
   transform: translateX(16px);
 }
 
-/* Footer / Action Buttons */
+/* Footer / Action Buttons — flex: 0 0 auto keeps it pinned at bottom; body scrolls above it.
+   Removed max-height:45% and overflow-y:auto which caused button clipping. */
 .cookie-gate-footer {
   padding: 1.15rem 1.75rem;
   border-top: 1px solid rgba(30, 41, 59, 0.8);
@@ -554,15 +650,20 @@ body.cookie-gate-locked {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
 }
 
 .cookie-gate-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
 .btn-gate-accept {
-  flex: 2;
+  flex: 2 1 220px;
+  min-width: 0;
   padding: 0.75rem 1.25rem;
   border-radius: 0.75rem;
   font-size: 0.875rem;
@@ -577,6 +678,9 @@ body.cookie-gate-locked {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .btn-gate-accept:hover:not(:disabled) {
@@ -612,7 +716,8 @@ body.cookie-gate-locked {
 }
 
 .btn-gate-exit {
-  flex: 1;
+  flex: 1 1 170px;
+  min-width: 0;
   padding: 0.75rem 1rem;
   border-radius: 0.75rem;
   font-size: 0.875rem;
@@ -626,6 +731,9 @@ body.cookie-gate-locked {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .btn-gate-exit:hover {
@@ -764,7 +872,9 @@ body.cookie-gate-locked {
   width: 100%;
   max-width: 650px;
   height: 90vh;
+  height: 90dvh;
   max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -783,6 +893,9 @@ body.cookie-gate-locked {
 .gate-legal-modal-body {
   padding: 1.25rem 1.5rem;
   overflow-y: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   font-size: 0.875rem;
   color: #cbd5e1;
@@ -793,25 +906,40 @@ body.cookie-gate-locked {
 /* Responsive adjustments */
 @media (max-width: 640px) {
   .cookie-gate-overlay {
-    padding: 0.85rem 0.5rem 1.75rem;
+    /* On mobile, use the full safe area and align-items to flex-start so the card
+       doesn't need to be perfectly centered — it can start at the top with safe padding */
+    align-items: flex-start;
+    padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
+      max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
   }
   .cookie-gate-card {
     border-radius: 1.15rem;
-    margin: 0 auto;
+    margin: auto;
     max-width: 100%;
     width: 100%;
+    /* Enough room for the safe area */
+    max-height: calc(100svh - 1rem);
+    max-height: calc(100dvh - 1rem);
     box-sizing: border-box;
   }
   .cookie-gate-header {
-    padding: 1.1rem 1.15rem 0.85rem;
+    padding: 0.75rem 0.85rem;
+  }
+  .cookie-gate-badge {
+    max-width: calc(100% - 5rem);
+    font-size: 0.65rem;
+  }
+  .cookie-gate-drag-hint span {
+    display: none;
   }
   .cookie-gate-body {
-    padding: 0.95rem 1.15rem;
+    padding: 0.85rem;
     gap: 1rem;
     box-sizing: border-box;
   }
+  .cookie-gate-title { font-size: 1.15rem; }
   .cookie-gate-footer {
-    padding: 0.95rem 1.15rem;
+    padding: 0.75rem 0.85rem;
     box-sizing: border-box;
   }
   .cookie-gate-actions {
@@ -819,6 +947,7 @@ body.cookie-gate-locked {
   }
   .btn-gate-accept, .btn-gate-exit {
     width: 100%;
+    flex-basis: auto;
   }
   .captcha-box-wrapper {
     padding: 0.85rem;
@@ -846,15 +975,9 @@ body.cookie-gate-locked {
 }
 
 @media (max-width: 380px) {
-  .cookie-gate-header {
-    padding: 0.9rem 0.85rem 0.75rem;
-  }
-  .cookie-gate-body {
-    padding: 0.85rem 0.85rem;
-  }
-  .cookie-gate-footer {
-    padding: 0.85rem 0.85rem;
-  }
+  .cookie-gate-header { padding: 0.65rem 0.75rem; }
+  .cookie-gate-body { padding: 0.75rem; }
+  .cookie-gate-footer { padding: 0.65rem 0.75rem; }
   .captcha-box-wrapper {
     padding: 0.75rem;
   }

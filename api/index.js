@@ -4,6 +4,9 @@ const ensureFeaturedProjectCaseStudies = require('../database/projectCaseStudies
 const ensureAiSchema = require('../database/aiSchema');
 const ensureChatSchema = require('../database/chatSchema');
 const ensureLegalSchema = require('../database/legalSchema');
+const ensureHomepageStatisticsMigration = require('../database/cmsMigrations');
+const ensureBlogPinningMigration = require('../database/blogMigrations');
+const { ensurePageIntroductions } = require('../database/pageIntroductions');
 
 let initialization;
 
@@ -16,8 +19,9 @@ async function initialize() {
       await ensureChatSchema();
       await ensureLegalSchema();
       await ensureFeaturedProjectCaseStudies();
-
-
+      await ensureHomepageStatisticsMigration();
+      await ensureBlogPinningMigration();
+      await ensurePageIntroductions();
       const userCheck = await db.query('SELECT COUNT(*) as count FROM users');
       if (parseInt(userCheck.rows[0].count, 10) === 0) {
         if (process.env.VERCEL) {

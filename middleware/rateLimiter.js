@@ -70,6 +70,17 @@ const analyticsLimiter = rateLimit({
   }
 });
 
+const visitorAnalyticsLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many visitor analytics requests. Please try again later.'
+  }
+});
+
 const aiChatLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 25,
@@ -88,5 +99,6 @@ module.exports = {
   contactLimiter,
   testimonialLimiter,
   analyticsLimiter,
+  visitorAnalyticsLimiter,
   aiChatLimiter
 };

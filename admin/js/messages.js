@@ -4,6 +4,7 @@ let currentFilter = 'all';
 let currentSearch = '';
 let currentPage = 1;
 let currentOpenedMessage = null;
+let editingReplyId = null;
 let searchTimeout = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -91,6 +92,9 @@ async function loadAdminMessages() {
           <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${m.is_read ? 'bg-slate-800 text-slate-400' : 'bg-indigo-950 text-indigo-300 border border-indigo-700/50'}">
             ${m.is_read ? 'Read' : 'Unread'}
           </span>
+          <span class="mt-1 block text-[10px] font-medium ${Number(m.reply_count) > 0 ? 'text-emerald-300' : 'text-slate-500'}">
+            ${Number(m.reply_count) > 0 ? 'Replied' : 'Awaiting reply'}
+          </span>
         </td>
 
         <!-- Date -->
@@ -149,7 +153,7 @@ function setupEventListeners() {
 
   document.getElementById('close-msg-modal-btn')?.addEventListener('click', closeMessageModal);
 
-  document.getElementById('message-reply-form')?.addEventListener('submit', (event) => {
+  document.getElementById('message-reply-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!currentOpenedMessage) return;
 
@@ -161,12 +165,17 @@ function setupEventListeners() {
       return;
     }
 
-    if (!openGmailReply(currentOpenedMessage, reply)) {
-      setReplyFeedback(feedback, 'Gmail could not open. Allow pop-ups for this site and try again.', false);
-      return;
-    }
-    setReplyFeedback(feedback, 'Gmail opened with the recipient, subject, and reply text. Review and send it there.', true);
+    await saveMessageReply(reply);
   });
+  document.getElementById('message-reply-text')?.addEventListener('input', () => {
+    updateReplyComposer();
+    if (document.getElementById('message-send-reply-btn').dataset.loading !== 'true') {
+      document.getElementById('message-reply-feedback').classList.add('hidden');
+    }
+  });
+  document.getElementById('message-cancel-reply-btn')?.addEventListener('click', resetReplyComposer);
+  document.getElementById('message-reply-edit-cancel-btn')?.addEventListener('click', resetReplyComposer);
+  document.getElementById('message-reply-delete-btn')?.addEventListener('click', deleteEditingReply);
 
   document.getElementById('modal-toggle-read-btn')?.addEventListener('click', async () => {
     if (!currentOpenedMessage) return;
@@ -207,18 +216,18 @@ async function openMessageModal(id) {
     document.getElementById('modal-msg-subject').textContent = m.subject;
     document.getElementById('modal-msg-name').textContent = m.name;
     document.getElementById('modal-msg-email').textContent = m.email;
-    document.getElementById('modal-msg-email').href = `mailto:${m.email}?subject=Re: ${encodeURIComponent(m.subject)}`;
-    document.getElementById('message-reply-recipient').textContent = `Gmail will open addressed to ${m.email}. Review and send your reply in Gmail.`;
+    document.getElementById('modal-msg-email').href = `mailto:${m.email}`;
     document.getElementById('modal-msg-phone').textContent = m.phone || 'Not provided';
     document.getElementById('modal-msg-date').textContent = formatDate(m.created_at);
+    document.getElementById('modal-msg-conversation-date').textContent = formatDate(m.created_at);
     const preferredMeeting = m.preferred_date
       ? `${formatPreferredDate(m.preferred_date)}${m.preferred_time ? ` at ${m.preferred_time}` : ''}${m.preferred_timezone ? ` (${m.preferred_timezone})` : ''}`
       : 'No preferred date or time was requested.';
     document.getElementById('modal-msg-preferred-meeting').textContent = preferredMeeting;
     document.getElementById('modal-msg-body').textContent = m.message;
-    document.getElementById('modal-reply-btn').href = `mailto:${m.email}?subject=Re: ${encodeURIComponent(m.subject)}`;
-    document.getElementById('message-reply-text').value = '';
-    document.getElementById('message-reply-feedback').classList.add('hidden');
+    m.replies = Array.isArray(m.replies) ? m.replies : [];
+    resetReplyComposer();
+    renderMessageReplyHistory();
     document.getElementById('modal-toggle-read-btn').textContent = 'Mark as Unread';
 
     modal.classList.remove('hidden');
@@ -231,45 +240,132 @@ async function openMessageModal(id) {
   }
 }
 
-function openGmailReply(message, reply) {
-  const enc = (value) => encodeURIComponent(value || '');
-  const params = new URLSearchParams({
-    to: message.email,
-    subject: `Re: ${message.subject}`,
-    body: reply,
-  });
+async function saveMessageReply(reply) {
+  const button = document.getElementById('message-send-reply-btn');
+  const feedback = document.getElementById('message-reply-feedback');
+  const isEditing = Boolean(editingReplyId);
+  const replyId = editingReplyId;
+  const method = isEditing ? 'PUT' : 'POST';
+  const endpoint = isEditing
+    ? `/api/admin/messages/${currentOpenedMessage.id}/replies/${editingReplyId}`
+    : `/api/admin/messages/${currentOpenedMessage.id}/replies`;
+  button.dataset.loading = 'true';
+  button.disabled = true;
+  button.querySelector('span').textContent = isEditing ? 'Saving…' : 'Sending…';
+  setReplyFeedback(feedback, isEditing ? 'Saving your changes…' : 'Saving reply…', true);
 
-  const gmailAppUrl = `googlegmail://co?${params.toString()}`;
-  const gmailWebUrl = `https://mail.google.com/mail/?view=cm&fs=1&${params.toString()}`;
-
-  const appLink = document.createElement('a');
-  appLink.href = gmailAppUrl;
-  appLink.style.display = 'none';
-  document.body.appendChild(appLink);
-
-  let opened = false;
   try {
-    appLink.click();
-    opened = true;
-  } catch (error) {
-    opened = false;
+    const result = await adminFetch(endpoint, { method, body: { reply } });
+    if (isEditing) {
+      currentOpenedMessage.replies = currentOpenedMessage.replies.map(item =>
+        String(item.id) === String(replyId) ? result.data : item
+      );
+    } else {
+      currentOpenedMessage.replies.push(result.data);
+    }
+    currentOpenedMessage.replies.sort((a, b) =>
+      new Date(a.created_at) - new Date(b.created_at) || Number(a.id) - Number(b.id)
+    );
+    resetReplyComposer();
+    renderMessageReplyHistory();
+    setReplyFeedback(feedback, isEditing ? 'Reply updated successfully.' : 'Reply sent successfully. Saved privately; it was not emailed.', true);
+    await loadAdminMessages();
+  } catch (err) {
+    setReplyFeedback(feedback, 'Unable to send reply. Please try again.', false);
+    showAdminToast(err.message, 'error');
   } finally {
-    appLink.remove();
+    button.dataset.loading = 'false';
+    updateReplyComposer();
   }
+}
 
-  if (opened) {
-    return true;
-  }
+function renderMessageReplyHistory() {
+  if (!currentOpenedMessage) return;
+  const history = document.getElementById('message-reply-history');
+  const replies = currentOpenedMessage.replies || [];
+  const status = document.getElementById('message-reply-status');
+  status.textContent = replies.length ? `${replies.length} private ${replies.length === 1 ? 'reply' : 'replies'}` : 'Awaiting reply';
+  status.className = replies.length
+    ? 'shrink-0 rounded-full border border-emerald-700/40 bg-emerald-950/40 px-2.5 py-1 text-[10px] font-semibold text-emerald-300'
+    : 'shrink-0 rounded-full border border-amber-700/40 bg-amber-950/40 px-2.5 py-1 text-[10px] font-semibold text-amber-300';
+  history.innerHTML = replies.map(item => `
+    <article class="min-w-0 rounded-2xl border border-indigo-800/60 bg-indigo-950/30 p-4">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-300">Admin reply · Private</span>
+        <div class="flex items-center gap-3">
+          <time class="text-[10px] font-mono text-slate-500">${escapeHtml(formatDate(item.created_at))}</time>
+          <button type="button" onclick="editMessageReply(${Number(item.id)})" class="text-[10px] font-semibold text-indigo-300 hover:text-white">Edit</button>
+        </div>
+      </div>
+      <p class="break-words whitespace-pre-wrap text-sm leading-relaxed text-slate-100">${escapeHtml(item.reply_text)}</p>
+    </article>
+  `).join('');
+}
 
-  const gmailWebWindow = window.open(gmailWebUrl, '_blank');
-  if (!gmailWebWindow) return false;
-  gmailWebWindow.opener = null;
-  return true;
+function editMessageReply(id) {
+  const reply = currentOpenedMessage?.replies?.find(item => String(item.id) === String(id));
+  if (!reply) return;
+  editingReplyId = reply.id;
+  document.getElementById('message-reply-text').value = reply.reply_text;
+  document.getElementById('message-send-reply-btn').querySelector('span').textContent = 'Save Changes';
+  document.getElementById('message-cancel-reply-btn').classList.remove('hidden');
+  document.getElementById('message-reply-edit-actions').classList.remove('hidden');
+  document.getElementById('message-reply-feedback').classList.add('hidden');
+  updateReplyComposer();
+  document.getElementById('message-reply-text').focus();
+  document.getElementById('message-reply-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function resetReplyComposer() {
+  editingReplyId = null;
+  const input = document.getElementById('message-reply-text');
+  if (!input) return;
+  input.value = '';
+  document.getElementById('message-send-reply-btn').querySelector('span').textContent = 'Send Reply';
+  document.getElementById('message-cancel-reply-btn').classList.add('hidden');
+  document.getElementById('message-reply-edit-actions').classList.add('hidden');
+  const feedback = document.getElementById('message-reply-feedback');
+  feedback.textContent = '';
+  feedback.classList.add('hidden');
+  updateReplyComposer();
+}
+
+function updateReplyComposer() {
+  const input = document.getElementById('message-reply-text');
+  const button = document.getElementById('message-send-reply-btn');
+  if (!input || !button) return;
+  document.getElementById('message-reply-character-count').textContent = `${input.value.length} / 10000`;
+  button.disabled = !input.value.trim() || button.dataset.loading === 'true';
+}
+
+async function deleteEditingReply() {
+  if (!currentOpenedMessage || !editingReplyId) return;
+  const messageId = currentOpenedMessage.id;
+  const replyId = editingReplyId;
+  showConfirmModal({
+    title: 'Delete private reply',
+    message: 'This reply will be permanently removed from the private message history.',
+    confirmText: 'Delete reply',
+    onConfirm: async () => {
+      try {
+        await adminFetch(`/api/admin/messages/${messageId}/replies/${replyId}`, { method: 'DELETE' });
+        currentOpenedMessage.replies = currentOpenedMessage.replies.filter(item => String(item.id) !== String(replyId));
+        resetReplyComposer();
+        renderMessageReplyHistory();
+        setReplyFeedback(document.getElementById('message-reply-feedback'), 'Reply deleted.', true);
+        await loadAdminMessages();
+      } catch (err) {
+        setReplyFeedback(document.getElementById('message-reply-feedback'), 'Unable to delete reply. Please try again.', false);
+        showAdminToast(err.message, 'error');
+      }
+    }
+  });
 }
 
 function setReplyFeedback(element, message, success) {
   element.textContent = message;
   element.className = `text-xs ${success ? 'text-emerald-300' : 'text-rose-300'}`;
+  element.classList.remove('hidden');
 }
 
 function formatPreferredDate(value) {
@@ -281,6 +377,8 @@ function formatPreferredDate(value) {
 
 function closeMessageModal() {
   document.getElementById('message-detail-modal')?.classList.add('hidden');
+  currentOpenedMessage = null;
+  resetReplyComposer();
 }
 
 function confirmDeleteMessage(id) {

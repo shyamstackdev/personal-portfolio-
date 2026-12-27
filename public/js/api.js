@@ -48,6 +48,66 @@ function trackPortfolioEvent(eventType) {
   }).catch(error => console.warn('Portfolio analytics event was not recorded:', error.message));
 }
 
+const portfolioVisitorIdKey = 'portfolio_analytics_visitor_id';
+let portfolioVisitRecorded = false;
+
+function hasAnalyticsConsent() {
+  try {
+    const consent = JSON.parse(localStorage.getItem('portfolio_cookie_consent') || 'null');
+    if (consent?.status === 'accepted' && consent.preferences?.analytics === false) return false;
+    if (consent?.status === 'accepted') return true;
+  } catch (error) {
+    console.warn('Visitor analytics consent could not be read:', error.message);
+  }
+  return document.cookie.split(';').some(cookie => cookie.trim() === 'portfolio_cookie_consent=accepted');
+}
+
+function recordPortfolioVisit() {
+  if (portfolioVisitRecorded || !hasAnalyticsConsent()) return;
+  portfolioVisitRecorded = true;
+
+  let visitorId = null;
+  try {
+    visitorId = localStorage.getItem(portfolioVisitorIdKey);
+  } catch (error) {
+    console.warn('Visitor analytics identifier could not be read:', error.message);
+  }
+
+  fetch('/api/analytics/visits', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(visitorId ? { visitor_id: visitorId } : {}),
+    keepalive: true
+  }).then(async response => {
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) {
+      console.warn(`Portfolio visitor analytics was not recorded (HTTP ${response.status}).`);
+      return;
+    }
+    if (typeof result.data?.visitor_id === 'string' && hasAnalyticsConsent()) {
+      try {
+        localStorage.setItem(portfolioVisitorIdKey, result.data.visitor_id);
+      } catch (error) {
+        console.warn('Visitor analytics identifier could not be saved:', error.message);
+      }
+    }
+  }).catch(error => console.warn('Portfolio visitor analytics was not recorded:', error.message));
+}
+
+window.addEventListener('portfolio:consent-updated', () => {
+  if (hasAnalyticsConsent()) {
+    recordPortfolioVisit();
+  } else {
+    portfolioVisitRecorded = true;
+    try {
+      localStorage.removeItem(portfolioVisitorIdKey);
+    } catch (error) {
+      console.warn('Visitor analytics identifier could not be removed:', error.message);
+    }
+  }
+});
+recordPortfolioVisit();
+
 // Toast notification helper
 function showToast(message, type = 'info', duration = 4000) {
   let container = document.getElementById('toast-container');

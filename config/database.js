@@ -69,6 +69,7 @@ function initSqliteFallback() {
       category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
       author_name TEXT DEFAULT 'Admin',
       status TEXT DEFAULT 'draft',
+      is_pinned INTEGER NOT NULL DEFAULT 0,
       view_count INTEGER DEFAULT 0,
       seo_title TEXT,
       seo_description TEXT,
@@ -87,6 +88,7 @@ function initSqliteFallback() {
       author_name TEXT NOT NULL,
       author_email TEXT NOT NULL,
       comment_text TEXT NOT NULL,
+      admin_reply TEXT,
       status TEXT DEFAULT 'pending',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
@@ -117,6 +119,13 @@ function initSqliteFallback() {
       is_read INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS contact_message_replies (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      contact_message_id INTEGER NOT NULL REFERENCES contact_messages(id) ON DELETE CASCADE,
+      reply_text TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
     CREATE TABLE IF NOT EXISTS settings (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       site_name TEXT DEFAULT 'Ghanashyam Budhathoki',
@@ -124,14 +133,29 @@ function initSqliteFallback() {
       logo_url TEXT,
       favicon_url TEXT,
       contact_email TEXT DEFAULT 'ghanashyambudhathoki04@gmail.com',
-      contact_phone TEXT DEFAULT '+1 (555) 234-5678',
-      address TEXT DEFAULT 'San Francisco, CA, USA',
+      contact_phone TEXT DEFAULT '+9779865438982',
+      address TEXT DEFAULT 'Dolakha,Nepal',
       social_links TEXT,
+      navigation_links TEXT,
+      footer_links TEXT,
       footer_text TEXT,
       copyright_text TEXT,
+      header_cta_text TEXT DEFAULT 'Let''s Talk',
+      header_cta_url TEXT DEFAULT '/contact.html',
       project_availability INTEGER NOT NULL DEFAULT 1,
       booking_url TEXT NOT NULL DEFAULT '',
       resume_url TEXT NOT NULL DEFAULT '',
+      cookie_gate_enabled INTEGER NOT NULL DEFAULT 1,
+      cookie_gate_title TEXT NOT NULL DEFAULT 'Human Verification & Cookies',
+      cookie_gate_message TEXT NOT NULL DEFAULT 'To access this portfolio, please complete the human verification and accept our cookie policy.',
+      install_prompt_enabled INTEGER NOT NULL DEFAULT 1,
+      install_prompt_title TEXT NOT NULL DEFAULT 'Install this website',
+      install_prompt_message TEXT NOT NULL DEFAULT 'Add this portfolio to your home screen for quick access.',
+      install_prompt_button_text TEXT NOT NULL DEFAULT 'Install',
+      share_image_url TEXT NOT NULL DEFAULT '',
+      now_learning TEXT NOT NULL DEFAULT '',
+      now_building TEXT NOT NULL DEFAULT '',
+      now_looking_for TEXT NOT NULL DEFAULT '',
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE IF NOT EXISTS homepage_content (
@@ -144,12 +168,12 @@ function initSqliteFallback() {
       hero_primary_cta_url TEXT DEFAULT '/services.html',
       hero_secondary_cta_text TEXT DEFAULT 'Get in Touch',
       hero_secondary_cta_url TEXT DEFAULT '/contact.html',
-      about_title TEXT DEFAULT 'Crafting exceptional digital products with over 8 years of engineering mastery',
+      about_title TEXT DEFAULT 'Crafting exceptional digital products with thoughtful engineering',
       about_description TEXT,
       about_image TEXT,
-      about_experience_years TEXT DEFAULT '8+',
-      about_projects_completed TEXT DEFAULT '120+',
-      about_happy_clients TEXT DEFAULT '98%',
+      about_experience_years TEXT DEFAULT '2+',
+      about_projects_completed TEXT DEFAULT '12+',
+      about_happy_clients TEXT DEFAULT '99.4%',
       services_section_title TEXT DEFAULT 'Specialized Engineering Services',
       services_section_subtitle TEXT DEFAULT 'End-to-end digital capabilities designed to scale your business.',
       blog_section_title TEXT DEFAULT 'Latest Technical Insights',
@@ -157,6 +181,7 @@ function initSqliteFallback() {
       contact_cta_title TEXT DEFAULT 'Have a project in mind? Let us build something extraordinary.',
       contact_cta_description TEXT DEFAULT 'Reach out today for a consultation or project quote. I respond within 24 hours.',
       contact_cta_btn_text TEXT DEFAULT 'Start a Conversation',
+      contact_cta_btn_url TEXT DEFAULT '/contact.html',
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE IF NOT EXISTS view_tracking (
@@ -212,6 +237,7 @@ function initSqliteFallback() {
       content TEXT NOT NULL,
       photo_url TEXT,
       status TEXT NOT NULL DEFAULT 'pending',
+      display_order INTEGER NOT NULL DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE IF NOT EXISTS album_photos (
@@ -229,7 +255,24 @@ function initSqliteFallback() {
       page_path TEXT NOT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS portfolio_visits (
+      visit_id TEXT PRIMARY KEY,
+      visitor_key TEXT NOT NULL,
+      country_code TEXT,
+      created_at DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_portfolio_visits_created_at
+      ON portfolio_visits(created_at);
+    CREATE INDEX IF NOT EXISTS idx_portfolio_visits_country_created_at
+      ON portfolio_visits(country_code, created_at);
   `);
+
+  const commentColumns = new Set(
+    sqliteDb.prepare('PRAGMA table_info(comments)').all().map(column => column.name)
+  );
+  if (!commentColumns.has('admin_reply')) {
+    sqliteDb.exec('ALTER TABLE comments ADD COLUMN admin_reply TEXT');
+  }
 
   const settingsColumns = new Set(
     sqliteDb.prepare('PRAGMA table_info(settings)').all().map(column => column.name)
@@ -242,6 +285,57 @@ function initSqliteFallback() {
   }
   if (!settingsColumns.has('resume_url')) {
     sqliteDb.exec("ALTER TABLE settings ADD COLUMN resume_url TEXT NOT NULL DEFAULT ''");
+  }
+  if (!settingsColumns.has('navigation_links')) {
+    sqliteDb.exec('ALTER TABLE settings ADD COLUMN navigation_links TEXT');
+  }
+  if (!settingsColumns.has('footer_links')) {
+    sqliteDb.exec('ALTER TABLE settings ADD COLUMN footer_links TEXT');
+  }
+  if (!settingsColumns.has('header_cta_text')) {
+    sqliteDb.exec("ALTER TABLE settings ADD COLUMN header_cta_text TEXT DEFAULT 'Let''s Talk'");
+  }
+  if (!settingsColumns.has('header_cta_url')) {
+    sqliteDb.exec("ALTER TABLE settings ADD COLUMN header_cta_url TEXT DEFAULT '/contact.html'");
+  }
+  if (!settingsColumns.has('cookie_gate_enabled')) {
+    sqliteDb.exec('ALTER TABLE settings ADD COLUMN cookie_gate_enabled INTEGER NOT NULL DEFAULT 1');
+  }
+  if (!settingsColumns.has('cookie_gate_title')) {
+    sqliteDb.exec("ALTER TABLE settings ADD COLUMN cookie_gate_title TEXT NOT NULL DEFAULT 'Human Verification & Cookies'");
+  }
+  if (!settingsColumns.has('cookie_gate_message')) {
+    sqliteDb.exec("ALTER TABLE settings ADD COLUMN cookie_gate_message TEXT NOT NULL DEFAULT 'To access this portfolio, please complete the human verification and accept our cookie policy.'");
+  }
+  if (!settingsColumns.has('install_prompt_enabled')) {
+    sqliteDb.exec('ALTER TABLE settings ADD COLUMN install_prompt_enabled INTEGER NOT NULL DEFAULT 1');
+  }
+  if (!settingsColumns.has('install_prompt_title')) {
+    sqliteDb.exec("ALTER TABLE settings ADD COLUMN install_prompt_title TEXT NOT NULL DEFAULT 'Install this website'");
+  }
+  if (!settingsColumns.has('install_prompt_message')) {
+    sqliteDb.exec("ALTER TABLE settings ADD COLUMN install_prompt_message TEXT NOT NULL DEFAULT 'Add this portfolio to your home screen for quick access.'");
+  }
+  if (!settingsColumns.has('install_prompt_button_text')) {
+    sqliteDb.exec("ALTER TABLE settings ADD COLUMN install_prompt_button_text TEXT NOT NULL DEFAULT 'Install'");
+  }
+  if (!settingsColumns.has('share_image_url')) {
+    sqliteDb.exec("ALTER TABLE settings ADD COLUMN share_image_url TEXT NOT NULL DEFAULT ''");
+  }
+  for (const column of ['now_learning', 'now_building', 'now_looking_for']) {
+    if (!settingsColumns.has(column)) {
+      sqliteDb.exec(`ALTER TABLE settings ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+    }
+  }
+  if (!settingsColumns.has('share_image_urls')) {
+    sqliteDb.exec("ALTER TABLE settings ADD COLUMN share_image_urls TEXT NOT NULL DEFAULT '[]'");
+  }
+
+  const homepageColumns = new Set(
+    sqliteDb.prepare('PRAGMA table_info(homepage_content)').all().map(column => column.name)
+  );
+  if (!homepageColumns.has('contact_cta_btn_url')) {
+    sqliteDb.exec("ALTER TABLE homepage_content ADD COLUMN contact_cta_btn_url TEXT DEFAULT '/contact.html'");
   }
 
   const projectColumns = new Set(
@@ -264,6 +358,13 @@ function initSqliteFallback() {
   }
   if (!contactColumns.has('preferred_timezone')) {
     sqliteDb.exec('ALTER TABLE contact_messages ADD COLUMN preferred_timezone TEXT');
+  }
+
+  const testimonialColumns = new Set(
+    sqliteDb.prepare('PRAGMA table_info(testimonials)').all().map(column => column.name)
+  );
+  if (!testimonialColumns.has('display_order')) {
+    sqliteDb.exec('ALTER TABLE testimonials ADD COLUMN display_order INTEGER NOT NULL DEFAULT 0');
   }
 }
 

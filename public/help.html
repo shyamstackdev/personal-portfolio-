@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Search practical guides, answers, and troubleshooting for the Ghanashyam Budhathoki portfolio website and AI assistant.">
+  <meta name="robots" content="index, follow">
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/pwa-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('portfolio-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
+  <title>Website Help & Guides | Ghanashyam Budhathoki</title>
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/cookie-gate.css">
+  <link rel="stylesheet" href="/css/help.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+  <div id="site-header"></div>
+
+  <main id="main-content" class="help-page flex-grow">
+    <section class="help-hero">
+      <div class="help-hero-inner">
+        <span class="help-eyebrow"><i class="fa-regular fa-circle-question" aria-hidden="true"></i> WEBSITE HELP</span>
+        <h1>How can we help?</h1>
+        <p>Find clear answers, step-by-step guides, and troubleshooting for the portfolio and its features.</p>
+        <form id="helpSearchForm" class="help-search" role="search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <label class="sr-only" for="helpSearch">Search help articles</label>
+          <input id="helpSearch" type="search" autocomplete="off" placeholder="Search guides, features, and questions…" aria-describedby="helpSearchHint">
+          <kbd id="helpSearchHint">Search all topics</kbd>
+          <button id="helpSearchClear" type="button" aria-label="Clear search" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </form>
+        <div class="help-popular-searches" aria-label="Popular topics">
+          <span>Popular:</span>
+          <button type="button" data-help-query="AI chat">AI chat</button>
+          <button type="button" data-help-query="cookies">Cookies</button>
+          <button type="button" data-help-query="contact form">Contact form</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="help-content-wrap">
+      <nav id="helpTableOfContents" class="help-toc" aria-label="Help topics">
+        <h2>Browse by topic</h2>
+        <div id="helpCategoryLinks" class="help-toc-links"></div>
+      </nav>
+
+      <section class="help-results" aria-label="Help articles">
+        <div id="helpResultsSummary" class="help-results-summary" role="status" aria-live="polite">Loading help articles…</div>
+        <div id="helpCategories" class="help-categories" aria-busy="true"></div>
+        <div id="helpEmptyState" class="help-empty-state" hidden>
+          <span class="help-empty-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+          <h2>No matching help articles</h2>
+          <p>Try a different phrase or browse a topic from the list.</p>
+          <button id="helpEmptyClear" type="button" class="help-primary-button">Clear search</button>
+        </div>
+        <div id="helpErrorState" class="help-empty-state" role="alert" hidden>
+          <span class="help-empty-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+          <h2>Help content could not be loaded</h2>
+          <p>Refresh this page to try again, or contact us for assistance.</p>
+          <button id="helpRetry" type="button" class="help-primary-button">Try again</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="help-contact-card" aria-labelledby="helpContactTitle">
+      <div class="help-contact-icon"><i class="fa-regular fa-envelope" aria-hidden="true"></i></div>
+      <div>
+        <h2 id="helpContactTitle">Still need a hand?</h2>
+        <p>Send a message through the contact form and include the page and steps you were using.</p>
+      </div>
+      <a href="/contact.html" class="help-primary-button">Contact support <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <noscript><p class="help-noscript">Enable JavaScript to search and browse the interactive Website Help center. You can still <a href="/contact.html">contact us</a>.</p></noscript>
+  <script src="/js/api.js"></script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/components.js"></script>
+  <script src="/js/cookie-gate.js"></script>
+  <script src="/js/help.js"></script>
+</body>
+</html>

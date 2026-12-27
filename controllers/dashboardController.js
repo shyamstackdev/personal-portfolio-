@@ -27,6 +27,12 @@ async function getDashboardStats(req, res, next) {
       FROM services
     `);
 
+    const projectsStats = await db.query(`
+      SELECT COUNT(*) AS total_projects,
+             COUNT(CASE WHEN is_published = true THEN 1 END) AS published_projects
+      FROM projects
+    `);
+
     const messagesStats = await db.query(`
       SELECT 
         COUNT(*) AS total_messages,
@@ -80,6 +86,7 @@ async function getDashboardStats(req, res, next) {
     const bStat = blogsStats.rows[0];
     const cStat = commentsStats.rows[0];
     const sStat = servicesStats.rows[0];
+    const pStat = projectsStats.rows[0];
     const mStat = messagesStats.rows[0];
 
     res.json({
@@ -94,6 +101,8 @@ async function getDashboardStats(req, res, next) {
         approved_comments: parseInt(cStat.approved_comments, 10),
         total_services: parseInt(sStat.total_services, 10),
         active_services: parseInt(sStat.active_services, 10),
+        total_projects: parseInt(pStat.total_projects, 10),
+        published_projects: parseInt(pStat.published_projects, 10),
         total_messages: parseInt(mStat.total_messages, 10),
         unread_messages: parseInt(mStat.unread_messages, 10)
       },

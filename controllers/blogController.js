@@ -29,7 +29,7 @@ async function getPublishedBlogs(req, res, next) {
     let queryText = `
       SELECT 
         b.id, b.title, b.slug, b.excerpt, b.featured_image, b.author_name,
-        b.status, b.view_count, b.published_at, b.created_at,
+        b.status, b.is_pinned, b.view_count, b.published_at, b.created_at,
         c.name AS category_name, c.slug AS category_slug,
         (SELECT COUNT(*) FROM comments cm WHERE cm.blog_id = b.id AND cm.status = 'approved') AS comment_count
       FROM blogs b
@@ -65,7 +65,7 @@ async function getPublishedBlogs(req, res, next) {
     }
 
     queryText += ' WHERE ' + whereClauses.join(' AND ');
-    queryText += ` ORDER BY b.published_at DESC NULLS LAST, b.created_at DESC LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
+    queryText += ` ORDER BY b.is_pinned DESC, b.published_at DESC NULLS LAST, b.created_at DESC LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
     params.push(limit, offset);
 
     const blogsResult = await db.query(queryText, params);
@@ -249,7 +249,7 @@ async function getAdminBlogs(req, res, next) {
 
     let queryText = `
       SELECT 
-        b.id, b.title, b.slug, b.status, b.author_name, b.view_count,
+        b.id, b.title, b.slug, b.status, b.is_pinned, b.author_name, b.view_count,
         b.published_at, b.created_at, b.updated_at,
         c.name AS category_name,
         (SELECT COUNT(*) FROM comments cm WHERE cm.blog_id = b.id) AS total_comments,
@@ -547,6 +547,34 @@ async function changeBlogStatus(req, res, next) {
   }
 }
 
+// PATCH /api/admin/blogs/:id/pin
+async function setBlogPinned(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { is_pinned: isPinned } = req.body;
+
+    if (typeof isPinned !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'is_pinned must be a boolean.' });
+    }
+
+    const result = await db.query(
+      'UPDATE blogs SET is_pinned = $1, updated_at = NOW() WHERE id = $2',
+      [isPinned, id]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Article not found.' });
+    }
+
+    res.json({
+      success: true,
+      message: isPinned ? 'Article pinned.' : 'Article unpinned.',
+      data: { is_pinned: isPinned }
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   getPublishedBlogs,
   getBlogBySlug,
@@ -558,5 +586,6 @@ module.exports = {
   createBlog,
   updateBlog,
   deleteBlog,
-  changeBlogStatus
+  changeBlogStatus,
+  setBlogPinned
 };

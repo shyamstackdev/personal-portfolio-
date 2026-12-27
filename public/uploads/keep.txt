@@ -1,0 +1,1 @@
+Keeps the uploads directory available to the Vercel function.

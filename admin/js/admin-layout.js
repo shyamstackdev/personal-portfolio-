@@ -33,11 +33,12 @@ function renderAdminShell() {
   const isMessages = currentPath.includes('messages.html');
   const isHomepage = currentPath.includes('homepage.html');
   const isAboutSection = isHomepage && window.location.hash === '#about-section';
+  const isHomepageBanner = isHomepage && window.location.hash === '#sharing-banner-image';
   const isSettings = currentPath.includes('settings.html');
   const isAi = currentPath.includes('ai.html');
   const isUsers = currentPath.includes('users.html');
   const isLegal = currentPath.includes('legal.html');
-
+  const isPageContent = currentPath.includes('page-content.html');
 
   let adminUser = { name: 'Ghanashyam Budhathoki', email: 'admin@portfolio.com' };
   try {
@@ -53,7 +54,7 @@ function renderAdminShell() {
       
       <!-- Desktop Sidebar -->
       <div id="admin-sidebar-backdrop" class="admin-sidebar-backdrop hidden md:hidden fixed inset-0 z-30 bg-slate-950/70" aria-hidden="true"></div>
-      <aside id="admin-sidebar" aria-label="Admin navigation" class="admin-sidebar w-64 bg-slate-900/80 border-r border-slate-800/80 flex flex-col justify-between fixed inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-200">
+      <aside id="admin-sidebar" aria-label="Admin navigation" class="admin-sidebar w-64 bg-slate-900/80 border-r border-slate-800/80 flex flex-col fixed inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-200">
         <div>
           <!-- Brand -->
           <div class="h-20 flex items-center gap-3 px-6 border-b border-slate-800">
@@ -121,7 +122,7 @@ function renderAdminShell() {
               <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 font-semibold">CMS & Appearance</span>
             </div>
 
-            <a href="/admin/homepage.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isHomepage && !isAboutSection ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
+            <a href="/admin/homepage.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isHomepage && !isAboutSection && !isHomepageBanner ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
               <div class="flex items-center gap-3">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
                 <span>Edit Homepage</span>
@@ -133,6 +134,17 @@ function renderAdminShell() {
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m12-14a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                 <span>About Me</span>
               </div>
+            </a>
+
+            <a href="/admin/homepage.html#sharing-banner-image" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isHomepageBanner ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
+              <div class="flex items-center gap-3">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M4 12h16M4 17h16"/></svg>
+                <span>Homepage Banner</span>
+              </div>
+            </a>
+
+            <a href="/admin/page-content.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isPageContent ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
+              <span>Page Introductions</span>
             </a>
 
             <a href="/admin/ai.html" class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${isAi ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'}">
@@ -163,7 +175,7 @@ function renderAdminShell() {
         </div>
 
         <!-- Sidebar Footer -->
-        <div class="p-4 border-t border-slate-800 space-y-3">
+        <div class="admin-sidebar-footer p-4 border-t border-slate-800 space-y-3">
           <a href="/index.html" target="_blank" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-slate-950 border border-slate-800 hover:border-slate-700 transition-colors">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
             <span>View Live Site</span>

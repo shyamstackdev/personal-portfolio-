@@ -1,6 +1,11 @@
 // Admin Dashboard Logic
 
 document.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('visitor-period-filter')?.addEventListener('change', () => loadVisitorAnalytics());
+  document.getElementById('visitor-analytics-refresh')?.addEventListener('click', () => loadVisitorAnalytics(true));
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible') loadVisitorAnalytics(false, true);
+  }, 30000);
   await loadDashboard();
 });
 
@@ -14,10 +19,85 @@ async function loadDashboard() {
     renderRecentComments(res.recent_comments || []);
     renderRecentMessages(res.recent_messages || []);
     await loadPortfolioAnalytics();
+    await loadVisitorAnalytics();
     await loadAiUserStats();
 
   } catch (err) {
     showAdminToast(`Failed to load dashboard: ${err.message}`, 'error');
+  }
+}
+
+let visitorAnalyticsRequestId = 0;
+
+async function loadVisitorAnalytics(manual = false, silent = false) {
+  const countryList = document.getElementById('visitor-country-list');
+  const refreshButton = document.getElementById('visitor-analytics-refresh');
+  const period = document.getElementById('visitor-period-filter')?.value || '30d';
+  if (!countryList) return;
+
+  const requestId = ++visitorAnalyticsRequestId;
+  const errorElement = document.getElementById('visitor-analytics-error');
+  if (errorElement) {
+    errorElement.textContent = '';
+    errorElement.classList.add('hidden');
+  }
+  if (manual && refreshButton) refreshButton.disabled = true;
+
+  try {
+    const response = await adminFetch(`/api/admin/analytics/visitors?period=${encodeURIComponent(period)}`);
+    if (requestId !== visitorAnalyticsRequestId || !response.success || !response.data) return;
+    renderVisitorAnalytics(response.data);
+  } catch (error) {
+    if (requestId !== visitorAnalyticsRequestId) return;
+    if (errorElement) {
+      errorElement.textContent = `Visitor analytics unavailable: ${error.message}`;
+      errorElement.classList.remove('hidden');
+    }
+    if (!silent) console.error('Visitor analytics could not be loaded:', error.message);
+  } finally {
+    if (requestId === visitorAnalyticsRequestId && manual && refreshButton) refreshButton.disabled = false;
+  }
+}
+
+function renderVisitorAnalytics(data) {
+  const numberFormat = new Intl.NumberFormat();
+  document.getElementById('visitor-total').textContent = numberFormat.format(Number(data.total_visitors) || 0);
+  document.getElementById('visitor-unique').textContent = numberFormat.format(Number(data.unique_visitors) || 0);
+  document.getElementById('visitor-countries').textContent = numberFormat.format(Number(data.countries_reached) || 0);
+  document.getElementById('visitor-top-country').textContent = data.top_country || 'No detected country yet';
+
+  const countryList = document.getElementById('visitor-country-list');
+  const countries = Array.isArray(data.countries) ? data.countries : [];
+  if (!countries.length) {
+    countryList.innerHTML = '<p class="text-sm text-slate-400">No visitor analytics recorded for this period yet.</p>';
+  } else {
+    countryList.innerHTML = countries.map(country => {
+      const percentage = Math.min(100, Math.max(0, Number(country.percentage) || 0));
+      const flag = country.country_code
+        ? String.fromCodePoint(...country.country_code.trim().toUpperCase().split('').map(char => char.codePointAt(0) + 127397))
+        : '';
+      return `
+        <div class="min-w-0">
+          <div class="mb-2 flex items-center justify-between gap-3 text-xs">
+            <span class="flex min-w-0 items-center gap-2 font-medium text-slate-200">
+              ${flag ? `<span aria-hidden="true" class="text-base">${flag}</span>` : ''}
+              <span class="truncate">${escapeHtml(country.name)}</span>
+            </span>
+            <span class="shrink-0 font-mono text-slate-400">${numberFormat.format(Number(country.visitors) || 0)} <span class="text-slate-500">· ${percentage.toFixed(1)}%</span></span>
+          </div>
+          <div class="h-2 overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-label="${escapeHtml(country.name)} visitor share" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentage}">
+            <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-500" style="width: ${percentage}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const updated = document.getElementById('visitor-analytics-updated');
+  if (updated) {
+    updated.textContent = data.updated_at
+      ? `Updated ${new Date(data.updated_at).toLocaleTimeString()}`
+      : '';
   }
 }
 
@@ -46,9 +126,26 @@ async function loadAiUserStats() {
         <p class="text-[11px] text-slate-500 font-mono">${escapeHtml(item.sub)}</p>
       </div>
     `).join('');
+    renderRecentRegistrations(res.data?.recentUsers || []);
   } catch (error) {
     container.innerHTML = `<p class="col-span-full text-xs text-slate-500">AI & user stats unavailable.</p>`;
   }
+}
+
+function renderRecentRegistrations(users) {
+  const container = document.getElementById('recent-users-list');
+  if (!container) return;
+  if (!users.length) {
+    container.innerHTML = '<p class="text-xs text-slate-500">No registrations yet.</p>';
+    return;
+  }
+  container.innerHTML = users.map(user => `
+    <a href="/admin/user-detail.html?id=${encodeURIComponent(user.id)}" class="min-w-0 rounded-lg border border-slate-800 bg-slate-950/70 p-3 hover:border-indigo-500/50">
+      <span class="block truncate text-xs font-semibold text-white">${escapeHtml(user.name || 'Anonymous')}</span>
+      <span class="mt-1 block truncate text-[11px] text-slate-400">${escapeHtml(user.email)}</span>
+      <span class="mt-1 block text-[10px] text-slate-500">${escapeHtml(user.created_at ? new Date(user.created_at).toLocaleString() : 'Date unavailable')}</span>
+    </a>
+  `).join('');
 }
 
 async function loadPortfolioAnalytics() {
@@ -83,7 +180,8 @@ function renderKPIStats(stats) {
     { label: 'Total Article Views', val: stats.total_views, sub: 'Genuine DB count', icon: 'eye', color: 'blue' },
     { label: 'Pending Comments', val: stats.pending_comments, sub: 'Needs moderation', icon: 'message-circle', color: stats.pending_comments > 0 ? 'amber' : 'slate', highlight: stats.pending_comments > 0 },
     { label: 'Unread Messages', val: stats.unread_messages, sub: `${stats.total_messages} total inquiries`, icon: 'mail', color: stats.unread_messages > 0 ? 'emerald' : 'slate', highlight: stats.unread_messages > 0 },
-    { label: 'Active Services', val: stats.active_services, sub: `${stats.total_services} configured`, icon: 'briefcase', color: 'purple' }
+    { label: 'Active Services', val: stats.active_services, sub: `${stats.total_services} configured`, icon: 'briefcase', color: 'purple' },
+    { label: 'Projects', val: stats.total_projects, sub: `${stats.published_projects} published`, icon: 'folder', color: 'blue' }
   ];
 
   container.innerHTML = items.map(i => `

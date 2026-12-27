@@ -2,10 +2,13 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>AI Assistant | Ghanashyam Budhathoki</title>
   <meta name="description" content="Engage in intelligent, persistent conversations with Ghanashyam's personal AI Assistant.">
   <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/pwa-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,7 +39,7 @@
             <span>Portfolio</span>
           </a>
           <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> AI v2.0
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> AI v3.0
           </span>
         </div>
 
@@ -112,6 +115,9 @@
               </div>
               <h1 id="currentConversationTitle" class="chat-header-title text-xs text-slate-400 font-normal">New Conversation</h1>
             </div>
+            <button id="btnPinHeader" class="header-pin-btn hidden" type="button" aria-label="Pin conversation" aria-pressed="false" title="Pin important conversation">
+              <i class="fa-solid fa-thumbtack" aria-hidden="true"></i>
+            </button>
             <button id="btnRenameHeader" class="text-xs text-slate-500 hover:text-indigo-400 p-1 rounded transition-colors hidden" title="Rename conversation">
               <i class="fa-regular fa-pen-to-square"></i>
             </button>
@@ -141,9 +147,9 @@
           <div class="welcome-icon-box">
             <i class="fa-solid fa-robot text-indigo-400"></i>
           </div>
-          <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">How can I help you today?</h2>
+          <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">What would you like to work on?</h2>
           <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto mb-6">
-            Ask Ghanashyam's AI Bot anything about software engineering projects, system architecture, technical skills, or professional experience.
+          Search the web, work with your documents, fix code, improve writing, translate, or study a topic.
           </p>
 
           <div class="prompt-chips-grid">
@@ -154,6 +160,10 @@
             <button class="prompt-chip" data-prompt="Can you give me an overview of Ghanashyam's most notable projects?">
               <span class="prompt-chip-title">Featured Projects</span>
               <span class="prompt-chip-desc">Explore flagship web & engineering projects</span>
+            </button>
+            <button class="prompt-chip" data-action="study" data-prompt="Explain how neural networks learn to someone who is new to machine learning.">
+              <span class="prompt-chip-title">Study a topic</span>
+              <span class="prompt-chip-desc">Get a simple explanation and a short quiz</span>
             </button>
             <button class="prompt-chip" data-prompt="What can Ghanashyam's AI Bot help me with on this portfolio?">
               <span class="prompt-chip-title">AI Bot Capabilities</span>
@@ -171,23 +181,124 @@
 
       <!-- Composer Input Area (Sticky Bottom) -->
       <div class="chat-composer-area">
+        <div id="knowledgePanel" class="knowledge-panel hidden" aria-label="Personal knowledge documents">
+          <div class="knowledge-panel-heading">
+            <div>
+              <strong>Personal Knowledge</strong>
+              <span>Stored to your account; sent to the AI provider only when used in a question.</span>
+            </div>
+            <label class="knowledge-upload-button" for="knowledgeFileInput">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i> Add document
+              <input id="knowledgeFileInput" type="file" accept=".pdf,.docx,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+            </label>
+          </div>
+          <div id="knowledgeDocumentList" class="knowledge-document-list" aria-live="polite">
+            <span class="knowledge-empty-state">Sign in to manage your personal documents.</span>
+          </div>
+        </div>
+
+        <div id="attachmentChip" class="attachment-chip hidden" role="status">
+          <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+          <span id="attachmentName"></span>
+          <button id="btnRemoveAttachment" type="button" aria-label="Remove attachment"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+
         <form id="chatForm" class="composer-box" onsubmit="return false;">
+          <button id="composerMenuToggle" class="composer-menu-toggle" type="button" aria-label="Open chat tools and preferences" title="Chat tools and preferences" aria-expanded="false" aria-controls="composerMenu">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          </button>
           <textarea
             id="messageInput"
             class="composer-textarea"
-            placeholder="Ask anything about Ghanashyam's work, experience, or skills..."
+            placeholder="Ask AI..."
             rows="1"
             maxlength="4000"
           ></textarea>
-          
+
           <button id="btnSendMessage" class="send-msg-btn" type="submit" disabled aria-label="Send message">
             <i class="fa-solid fa-arrow-up text-sm"></i>
           </button>
         </form>
 
-        <div class="flex items-center justify-between px-1">
-          <span class="composer-disclaimer hidden sm:inline">Press <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] text-slate-300">Enter</kbd> to send, <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] text-slate-300">Shift + Enter</kbd> for newline</span>
-          <span class="composer-disclaimer mx-auto sm:mx-0">AI assistant can make mistakes. Verify important details.</span>
+        <div id="composerMenu" class="composer-menu" role="group" aria-label="Chat tools and preferences" hidden>
+          <div class="composer-menu-heading">
+            <div>
+              <strong>Chat tools</strong>
+              <span>Personalize this conversation</span>
+            </div>
+            <button id="composerMenuClose" class="composer-menu-close" type="button" aria-label="Close chat tools">
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="composer-menu-tools">
+            <label class="composer-menu-item" for="chatFileInput" title="Attach PDF, DOCX, XLSX, or image. Files are sent to AI when used.">
+              <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+              <span>Attach / Upload</span>
+              <input id="chatFileInput" type="file" accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/jpeg,image/png,image/webp" hidden>
+            </label>
+            <button id="btnKnowledgeToggle" class="composer-menu-item" type="button" aria-label="Manage personal knowledge" aria-expanded="false" title="Manage personal knowledge">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+              <span>Knowledge</span>
+              <i class="fa-solid fa-chevron-right composer-menu-chevron" aria-hidden="true"></i>
+            </button>
+            <button id="btnWebSearch" class="composer-menu-item web-search-toggle" type="button" aria-label="Web search is on" aria-pressed="true" title="Toggle web search">
+              <i class="fa-solid fa-globe" aria-hidden="true"></i>
+              <span>Web Search</span>
+              <span id="webSearchState" class="composer-menu-state">On</span>
+            </button>
+          </div>
+
+          <div class="composer-menu-preferences">
+            <label class="language-picker" for="assistantMode">
+              <span class="composer-menu-label"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Mode</span>
+              <select id="assistantMode" aria-label="Choose the AI assistant mode">
+                <option value="portfolio">Portfolio Assistant</option>
+                <option value="recruiter">Recruiter Copilot</option>
+                <option value="study">Study Mode</option>
+              </select>
+            </label>
+            <label class="language-picker" for="responseLanguage">
+              <span class="composer-menu-label"><i class="fa-solid fa-language" aria-hidden="true"></i> Reply in</span>
+              <select id="responseLanguage" aria-label="Choose the AI reply language">
+                <option value="auto">Auto</option>
+                <option value="en">English</option>
+                <option value="ne">नेपाली</option>
+                <option value="hi">हिन्दी</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="ja">日本語</option>
+                <option value="zh">中文</option>
+              </select>
+            </label>
+          </div>
+          <p id="assistantModeHint" class="assistant-mode-hint" role="status" aria-live="polite">
+            Switch to Recruiter Copilot for evidence-based CVs, cover letters, and interview preparation.
+          </p>
+
+          <div class="composer-menu-quick-actions">
+            <button id="composerQuickActionsToggle" class="composer-menu-section-toggle" type="button" aria-expanded="false" aria-controls="composerQuickActions">
+              <span class="composer-menu-section-title">Quick actions</span>
+              <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div id="composerQuickActions" class="quick-actions" aria-label="Quick actions" hidden>
+              <button class="quick-action" data-action="summarize" type="button"><i class="fa-solid fa-list" aria-hidden="true"></i> Summarize</button>
+              <button class="quick-action" data-action="explain" type="button"><i class="fa-regular fa-lightbulb" aria-hidden="true"></i> Explain</button>
+              <button class="quick-action" data-action="translate" type="button"><i class="fa-solid fa-language" aria-hidden="true"></i> Translate</button>
+              <button class="quick-action" data-action="improve" type="button"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Improve text</button>
+              <button class="quick-action" data-action="code" type="button"><i class="fa-solid fa-code" aria-hidden="true"></i> Fix code</button>
+              <button class="quick-action" data-action="enhance" type="button"><i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i> Enhance prompt</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="chat-composer-footer">
+          <div class="chat-composer-disclaimers">
+            <span class="composer-disclaimer hidden sm:inline">Press <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] text-slate-300">Enter</kbd> to send, <kbd class="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] text-slate-300">Shift + Enter</kbd> for newline</span>
+            <span class="composer-disclaimer">AI assistant can make mistakes. Verify important details.</span>
+          </div>
+          <div id="chatPrivacyControl" class="chat-privacy-control"></div>
         </div>
       </div>
     </main>
@@ -261,6 +372,53 @@
     </div>
   </div>
 
+  <!-- Guest Limit Reached Modal -->
+  <div id="guestLimitModal" class="chat-modal-backdrop" style="display:none;" aria-hidden="true">
+    <div class="chat-modal" style="max-width: 420px;">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600/20 to-sky-500/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center flex-shrink-0 shadow-lg shadow-indigo-500/10">
+          <i class="fa-solid fa-robot text-base"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white">You've reached your guest chat limit</h3>
+          <p class="text-xs text-slate-400 mt-0.5">3 of 3 free messages used</p>
+        </div>
+      </div>
+
+      <!-- Progress bar showing 3/3 -->
+      <div class="mb-4">
+        <div class="flex justify-between text-[10px] text-slate-500 mb-1.5">
+          <span>Guest messages used</span>
+          <span class="text-indigo-400 font-semibold">3 / 3</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+          <div class="h-full w-full bg-gradient-to-r from-indigo-500 to-sky-400 rounded-full"></div>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-indigo-500/5 border border-indigo-500/15 p-4 mb-5">
+        <p class="text-xs text-slate-300 leading-relaxed">
+          You've used all <strong class="text-white">3 free AI messages</strong> available without an account.
+          <span class="text-indigo-300">Sign in or create a free account</span> to continue chatting with AI with <strong class="text-white">unlimited access</strong> and save your conversation history.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <a href="/auth?mode=login&next=/chat" class="w-full py-3 px-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-center transition-all shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2">
+          <i class="fa-solid fa-arrow-right-to-bracket text-xs"></i>
+          <span>Sign In</span>
+        </a>
+        <a href="/auth?mode=register&next=/chat" class="w-full py-3 px-4 rounded-xl text-sm font-semibold text-white bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-center transition-all flex items-center justify-center gap-2">
+          <i class="fa-solid fa-user-plus text-xs"></i>
+          <span>Create Account</span>
+        </a>
+        <button id="btnDismissGuestLimit" type="button" class="mt-1 text-xs text-slate-500 hover:text-slate-400 py-1.5 transition-colors text-center">
+          Continue browsing the portfolio
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Sign In / Register Required Modal -->
   <div id="authPromptModal" class="chat-modal-backdrop" style="display:none;" aria-hidden="true">
     <div class="chat-modal">
@@ -294,6 +452,7 @@
   </div>
 
   <!-- Cookie & Captcha Security Gate -->
+  <script src="/js/api.js"></script>
   <script src="/js/cookie-gate.js"></script>
   <!-- Chat Script -->
   <script src="/js/chat.js"></script>

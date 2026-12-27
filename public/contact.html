@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/pwa-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('portfolio-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
   <title>Contact & Project Inquiries | Ghanashyam Budhathoki</title>
   <meta name="description" content="Get in touch for custom software engineering, architectural consultations, and technical advisory services.">
@@ -21,14 +24,14 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       
       <!-- Page Header -->
-      <div class="text-center max-w-3xl mx-auto space-y-4 mb-16" data-scroll-reveal>
+      <div class="text-center max-w-3xl mx-auto space-y-4 mb-16" data-scroll-reveal data-page-intro="contact">
         <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-950 border border-indigo-700/40 text-indigo-300 text-xs font-semibold tracking-wide">
-          Start a Conversation
+          <span data-page-intro-badge>Start a Conversation</span>
         </div>
-        <h1 class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">
+        <h1 data-page-intro-title class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">
           Let's Build Something Exceptional
         </h1>
-        <p class="text-lg text-slate-400 leading-relaxed">
+        <p data-page-intro-description class="text-lg text-slate-400 leading-relaxed">
           Have an upcoming software build, system overhaul, or cloud engineering challenge? Fill in the details below and I'll respond within 24 hours.
         </p>
       </div>
@@ -60,7 +63,7 @@
                 </div>
                 <div>
                   <span class="text-xs font-mono uppercase text-slate-500 font-semibold">Phone</span>
-                  <p id="contact-phone-val" class="text-sm font-semibold text-white">+1 (555) 234-5678</p>
+                  <p id="contact-phone-val" class="text-sm font-semibold text-white">+9779865438982</p>
                 </div>
               </div>
 
@@ -70,7 +73,7 @@
                 </div>
                 <div>
                   <span class="text-xs font-mono uppercase text-slate-500 font-semibold">Location</span>
-                  <p id="contact-address-val" class="text-sm font-semibold text-white">San Francisco, CA, USA</p>
+                  <p id="contact-address-val" class="text-sm font-semibold text-white">Dolakha,Nepal</p>
                 </div>
               </div>
             </div>
@@ -215,5 +218,6 @@
   <script src="/js/cookie-gate.js"></script>
   <script src="/js/scroll-reveal.js"></script>
   <script src="/js/contact.js"></script>
+  <script src="/js/page-introductions.js"></script>
 </body>
 </html>

@@ -1,8 +1,10 @@
 node_modules/
+.venv/
 .env
 data/*.db
 public/uploads/*
 !.gitkeep
+!public/uploads/keep.txt
 .DS_Store
 npm-debug.log*
 .vercel

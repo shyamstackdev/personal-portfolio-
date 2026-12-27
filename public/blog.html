@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/pwa-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('portfolio-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
   <title>Engineering Articles & Insights | Ghanashyam Budhathoki</title>
   <meta name="description" content="Technical articles, architectural deep dives, and tutorials on Node.js, PostgreSQL, and scalable web systems.">
@@ -21,14 +24,14 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       
       <!-- Page Header -->
-      <div class="text-center max-w-3xl mx-auto space-y-4 mb-12" data-scroll-reveal>
+      <div class="text-center max-w-3xl mx-auto space-y-4 mb-12" data-scroll-reveal data-page-intro="articles">
         <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-950 border border-indigo-700/40 text-indigo-300 text-xs font-semibold tracking-wide">
-          Publications & Case Studies
+          <span data-page-intro-badge>Publications &amp; Case Studies</span>
         </div>
-        <h1 class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">
+        <h1 data-page-intro-title class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">
            Articles & Insights
         </h1>
-        <p class="text-lg text-slate-400 leading-relaxed">
+        <p data-page-intro-description class="text-lg text-slate-400 leading-relaxed">
           Sharing lessons learned from architecting production microservices, database optimizations, and clean frontend engineering.
         </p>
       </div>
@@ -93,5 +96,6 @@
   <script src="/js/cookie-gate.js"></script>
   <script src="/js/scroll-reveal.js"></script>
   <script src="/js/blog.js"></script>
+  <script src="/js/page-introductions.js"></script>
 </body>
 </html>

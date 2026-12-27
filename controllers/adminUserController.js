@@ -1,4 +1,34 @@
 const db = require('../config/database');
+const { strToU8, zipSync } = require('fflate');
+
+const USER_SORT_COLUMNS = ['created_at', 'last_login', 'last_activity', 'name', 'email'];
+
+function getUserListFilters(query) {
+  const search = typeof query.q === 'string' ? query.q.trim() : '';
+  const status = ['active', 'disabled'].includes(query.status) ? query.status : '';
+  const sortBy = USER_SORT_COLUMNS.includes(query.sort) ? query.sort : 'created_at';
+  const sortDir = query.dir === 'asc' ? 'ASC' : 'DESC';
+  const whereParts = [];
+  const params = [];
+
+  if (search) {
+    params.push(`%${search}%`);
+    const nameSearchParam = params.length;
+    params.push(`%${search}%`);
+    whereParts.push(`(u.name ILIKE $${nameSearchParam} OR u.email ILIKE $${params.length})`);
+  }
+  if (status) {
+    params.push(status);
+    whereParts.push(`u.status = $${params.length}`);
+  }
+
+  return {
+    where: whereParts.length ? `WHERE ${whereParts.join(' AND ')}` : '',
+    params,
+    sortBy,
+    sortDir
+  };
+}
 
 function sendError(res, status, message) {
   return res.status(status).json({ success: false, message });
@@ -10,26 +40,8 @@ async function listUsers(req, res, next) {
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(100, parseInt(req.query.limit) || 20);
     const offset = (page - 1) * limit;
-    const search = typeof req.query.q === 'string' ? req.query.q.trim() : '';
-    const status = req.query.status || '';
-    const sortBy = ['created_at', 'last_login', 'last_activity', 'name', 'email'].includes(req.query.sort)
-      ? req.query.sort : 'created_at';
-    const sortDir = req.query.dir === 'asc' ? 'ASC' : 'DESC';
-
-    let where = 'WHERE 1=1';
-    const params = [];
-    let pIdx = 1;
-
-    if (search) {
-      where += ` AND (u.name ILIKE $${pIdx} OR u.email ILIKE $${pIdx})`;
-      params.push(`%${search}%`);
-      pIdx++;
-    }
-    if (status && ['active', 'disabled'].includes(status)) {
-      where += ` AND u.status = $${pIdx}`;
-      params.push(status);
-      pIdx++;
-    }
+    const { where, params, sortBy, sortDir } = getUserListFilters(req.query);
+    const limitParam = params.length + 1;
 
     const usersQuery = `
       SELECT u.id, u.name, u.email, u.avatar_url, u.auth_provider, u.status,
@@ -39,7 +51,7 @@ async function listUsers(req, res, next) {
       FROM public_users u
       ${where}
       ORDER BY u.${sortBy} ${sortDir} NULLS LAST
-      LIMIT $${pIdx} OFFSET $${pIdx + 1}
+      LIMIT $${limitParam} OFFSET $${limitParam + 1}
     `;
 
     const countQuery = `SELECT COUNT(*) as total FROM public_users u ${where}`;
@@ -74,6 +86,115 @@ async function listUsers(req, res, next) {
         pagination: paginationObj
       }
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// GET /api/admin/users/export - export filtered users without authentication data
+async function exportUsers(req, res, next) {
+  try {
+    const format = typeof req.query.format === 'string' ? req.query.format.toLowerCase() : '';
+    if (!['csv', 'xlsx'].includes(format)) {
+      return sendError(res, 400, 'Choose csv or xlsx export format.');
+    }
+
+    const { where, params, sortBy, sortDir } = getUserListFilters(req.query);
+    const result = await db.query(
+      `SELECT u.name, u.email, u.created_at, u.status, u.last_activity,
+              (SELECT COUNT(*) FROM ai_messages m WHERE m.user_id = u.id) AS ai_message_count
+       FROM public_users u
+       ${where}
+       ORDER BY u.${sortBy} ${sortDir} NULLS LAST`,
+      params
+    );
+    const records = result.rows.map(user => ({
+      name: user.name || '',
+      email: user.email || '',
+      registered_at: user.created_at || '',
+      status: user.status || '',
+      last_activity: user.last_activity || '',
+      ai_message_count: Number(user.ai_message_count) || 0
+    }));
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (format === 'csv') {
+      const headers = ['Name', 'Email', 'Registration Date', 'Account Status', 'Last Activity', 'AI Message Count'];
+      const csvCell = value => {
+        let text = String(value ?? '');
+        if (/^[\s]*[=+\-@]/.test(text)) text = `'${text}`;
+        return `"${text.replace(/"/g, '""')}"`;
+      };
+      const lines = [
+        headers.map(csvCell).join(','),
+        ...records.map(user => [
+          user.name, user.email, user.registered_at, user.status, user.last_activity, user.ai_message_count
+        ].map(csvCell).join(','))
+      ];
+      res.type('text/csv; charset=utf-8')
+        .setHeader('Content-Disposition', 'attachment; filename="users.csv"')
+        .send(`\uFEFF${lines.join('\r\n')}`);
+      return;
+    }
+
+    const columns = [
+      ['Name', 'name'],
+      ['Email', 'email'],
+      ['Registration Date', 'registered_at'],
+      ['Account Status', 'status'],
+      ['Last Activity', 'last_activity'],
+      ['AI Message Count', 'ai_message_count']
+    ];
+    const escapeXml = value => String(value ?? '')
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+    const columnName = number => {
+      let value = number;
+      let name = '';
+      while (value > 0) {
+        const remainder = (value - 1) % 26;
+        name = String.fromCharCode(65 + remainder) + name;
+        value = Math.floor((value - 1) / 26);
+      }
+      return name;
+    };
+    const xmlCell = (reference, value, numeric = false) => numeric
+      ? `<c r="${reference}"><v>${Number(value) || 0}</v></c>`
+      : `<c r="${reference}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
+    const rows = [
+      columns.map(([header]) => header),
+      ...records.map(user => columns.map(([, key]) => user[key]))
+    ];
+    const sheetRows = rows.map((row, rowIndex) => {
+      const rowNumber = rowIndex + 1;
+      const cells = row.map((value, columnIndex) =>
+        xmlCell(`${columnName(columnIndex + 1)}${rowNumber}`, value, rowIndex > 0 && columnIndex === 5)
+      ).join('');
+      return `<row r="${rowNumber}">${cells}</row>`;
+    }).join('');
+    const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+        <dimension ref="A1:F${rows.length}"/>
+        <sheetViews><sheetView workbookViewId="0"/></sheetViews>
+        <sheetFormatPr defaultRowHeight="15"/>
+        <sheetData>${sheetRows}</sheetData>
+      </worksheet>`;
+    const files = {
+      '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
+      '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+      'xl/workbook.xml': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Users" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+      'xl/_rels/workbook.xml.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'),
+      'xl/worksheets/sheet1.xml': strToU8(sheetXml)
+    };
+    const buffer = zipSync(files);
+    res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .setHeader('Content-Disposition', 'attachment; filename="users.xlsx"')
+      .send(Buffer.from(buffer));
   } catch (err) {
     next(err);
   }
@@ -274,6 +395,7 @@ async function getUserStats(req, res, next) {
 
 module.exports = {
   listUsers,
+  exportUsers,
   getUser,
   updateUserStatus,
   deleteUser,

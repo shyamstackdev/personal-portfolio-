@@ -8,6 +8,7 @@ require('dotenv').config();
 
 const db = require('./config/database');
 const errorHandler = require('./middleware/errorHandler');
+const { authenticateAdmin } = require('./middleware/auth');
 const ensureFeaturedProjectCaseStudies = require('./database/projectCaseStudies');
 
 // Route imports
@@ -27,14 +28,19 @@ const analyticsRoutes = require('./routes/analyticsRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const userAuthRoutes = require('./routes/userAuthRoutes');
 const conversationRoutes = require('./routes/conversationRoutes');
+const userAssistantRoutes = require('./routes/userAssistantRoutes');
 const legalRoutes = require('./routes/legalRoutes');
 const ensureAiSchema = require('./database/aiSchema');
 const ensureChatSchema = require('./database/chatSchema');
 const ensureLegalSchema = require('./database/legalSchema');
+const ensureHomepageStatisticsMigration = require('./database/cmsMigrations');
+const ensureBlogPinningMigration = require('./database/blogMigrations');
+const { ensurePageIntroductions } = require('./database/pageIntroductions');
 
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+app.set('trust proxy', process.env.VERCEL ? 1 : false);
 
 // Security & Parsing Middlewares
 app.use(
@@ -60,6 +66,14 @@ app.get('/articles', (req, res) => {
 
 app.get('/chat', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'chat.html'));
+});
+
+app.get('/help', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'help.html'));
+});
+
+app.get('/now', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'now.html'));
 });
 
 app.get('/auth', (req, res) => {
@@ -110,7 +124,7 @@ app.get('/sitemap.xml', async (req, res, next) => {
     );
     const pages = [
       '/', '/about.html', '/services.html', '/projects.html', '/testimonials.html',
-      '/album.html', '/articles', '/contact.html', '/chat', '/privacy', '/terms',
+      '/album.html', '/articles', '/contact.html', '/chat', '/help', '/now', '/privacy', '/terms',
       ...result.rows.map(blog => `/articles/${encodeURIComponent(blog.slug)}`)
     ];
     const urls = pages.map(page => (
@@ -127,7 +141,7 @@ app.get('/sitemap.xml', async (req, res, next) => {
 app.get('/', async (req, res, next) => {
   try {
     const settingsResult = await db.query(
-      'SELECT site_name, tagline, contact_email, social_links FROM settings ORDER BY id ASC LIMIT 1'
+      'SELECT site_name, tagline, contact_email, social_links, share_image_url FROM settings ORDER BY id ASC LIMIT 1'
     );
     const settings = settingsResult.rows[0] || {};
     const siteName = settings.site_name || 'Ghanashyam Budhathoki';
@@ -136,7 +150,7 @@ app.get('/', async (req, res, next) => {
     const description = `Official portfolio of ${siteName}, a ${jobTitle} building web applications, APIs, and scalable software with Node.js and PostgreSQL.`;
     const origin = getPublicOrigin(req);
     const canonicalUrl = `${origin}/`;
-    const imageUrl = `${origin}/favicon.jpg`;
+    const imageUrl = new URL(settings.share_image_url || '/favicon.jpg', origin).toString();
     let socialLinks = settings.social_links || {};
     if (typeof socialLinks === 'string') {
       try {
@@ -307,8 +321,21 @@ app.get('/projects.html', async (req, res, next) => {
 
 // Static directories
 app.use('/uploads', express.static(uploadDir));
+app.get('/admin/messages.html', protectAdminDocument, (req, res) => {
+  res.sendFile(path.join(__dirname, 'admin', 'messages.html'));
+});
+app.get('/admin/comments.html', protectAdminDocument, (req, res) => {
+  res.sendFile(path.join(__dirname, 'admin', 'comments.html'));
+});
 app.use('/admin', express.static(path.join(__dirname, 'admin')));
 app.use(express.static(path.join(__dirname, 'public')));
+
+function protectAdminDocument(req, res, next) {
+  if (!req.cookies?.admin_token && !req.headers.authorization?.startsWith('Bearer ')) {
+    return res.redirect('/admin/login.html');
+  }
+  return authenticateAdmin(req, res, next);
+}
 
 // Dynamic SEO and social metadata for article sharing
 app.get('/articles/:slug', async (req, res, next) => {
@@ -414,6 +441,7 @@ function escapeXml(value) {
 app.use('/api/auth', authRoutes);
 app.use('/api/user/auth', userAuthRoutes);
 app.use('/api/user/conversations', conversationRoutes);
+app.use('/api/user/assistant', userAssistantRoutes);
 app.use('/api/blogs', blogRoutes);
 app.use('/api/comments', commentRoutes);
 app.use('/api/projects', projectRoutes);
@@ -428,6 +456,87 @@ app.use('/api/legal', legalRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin/dashboard', dashboardRoutes);
 app.use('/api/upload', uploadRoutes);
+
+// ============================================================
+// Guest AI Chat Endpoint — no auth required, rate-limited
+// ============================================================
+const { aiChatLimiter } = require('./middleware/rateLimiter');
+const aiController = require('./controllers/aiAssistantController');
+
+app.post('/api/guest/chat', aiChatLimiter, async (req, res) => {
+  try {
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+    const history = Array.isArray(req.body?.history) ? req.body.history : [];
+
+    if (!message || message.length === 0) {
+      return res.status(400).json({ success: false, message: 'Message is required.' });
+    }
+    if (message.length > 2000) {
+      return res.status(400).json({ success: false, message: 'Message too long. Maximum 2000 characters.' });
+    }
+
+    // Sanitize history — only allow valid role/content pairs
+    const cleanHistory = history
+      .filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+      .slice(-6) // last 3 exchanges for context
+      .map(m => ({ role: m.role, content: m.content.trim().slice(0, 1000) }));
+
+    // Check if AI is configured
+    if (!aiController.hasProviderKey()) {
+      return res.status(503).json({
+        success: false,
+        message: 'The AI service is not configured. Please contact the site administrator.'
+      });
+    }
+
+    // Stream the response as SSE
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders();
+
+    let accumulated = '';
+
+    try {
+      const result = await aiController.streamAnswerForChat({
+        question: message,
+        history: cleanHistory,
+        language: req.body?.language,
+        mode: req.body?.mode,
+        webSearchEnabled: req.body?.web_search_enabled,
+        onChunk: (delta) => {
+          accumulated += delta;
+          res.write(`data: ${JSON.stringify({ delta })}\n\n`);
+          if (res.flush) res.flush();
+        }
+      });
+
+      // Send final done event
+      res.write(`data: ${JSON.stringify({
+        done: true,
+        answer: result.answer || accumulated,
+        sources: result.sources || []
+      })}\n\n`);
+
+    } catch (aiErr) {
+      console.error('Guest chat AI error:', aiErr.message);
+      res.write(`data: ${JSON.stringify({
+        error: true,
+        message: 'The assistant could not generate a response right now. Please try again shortly.'
+      })}\n\n`);
+    }
+
+    res.end();
+  } catch (err) {
+    console.error('Guest chat endpoint error:', err.message);
+    if (!res.headersSent) {
+      res.status(500).json({ success: false, message: 'Server error. Please try again.' });
+    } else {
+      res.end();
+    }
+  }
+});
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -459,8 +568,9 @@ async function startServer() {
     await ensureChatSchema();
     await ensureLegalSchema();
     await ensureFeaturedProjectCaseStudies();
-
-
+    await ensureHomepageStatisticsMigration();
+    await ensureBlogPinningMigration();
+    await ensurePageIntroductions();
     // Auto-seed if database is empty
     const userCheck = await db.query('SELECT COUNT(*) as count FROM users');
     if (parseInt(userCheck.rows[0].count, 10) === 0) {

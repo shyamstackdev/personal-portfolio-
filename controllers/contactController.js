@@ -117,8 +117,10 @@ async function getAdminMessages(req, res, next) {
     const search = req.query.search ? req.query.search.trim() : null;
 
     let queryText = `
-      SELECT id, name, email, phone, subject, message, preferred_date, preferred_time, preferred_timezone, is_read, created_at
-      FROM contact_messages
+      SELECT cm.id, cm.name, cm.email, cm.phone, cm.subject, cm.message,
+        cm.preferred_date, cm.preferred_time, cm.preferred_timezone, cm.is_read, cm.created_at,
+        (SELECT COUNT(*) FROM contact_message_replies r WHERE r.contact_message_id = cm.id) AS reply_count
+      FROM contact_messages cm
     `;
 
     const whereClauses = [];
@@ -126,17 +128,17 @@ async function getAdminMessages(req, res, next) {
     let paramIndex = 1;
 
     if (filter === 'read') {
-      whereClauses.push(`is_read = $${paramIndex}`);
+      whereClauses.push(`cm.is_read = $${paramIndex}`);
       params.push(true);
       paramIndex++;
     } else if (filter === 'unread') {
-      whereClauses.push(`is_read = $${paramIndex}`);
+      whereClauses.push(`cm.is_read = $${paramIndex}`);
       params.push(false);
       paramIndex++;
     }
 
     if (search) {
-      whereClauses.push(`(name || ' ' || email || ' ' || subject || ' ' || message || ' ' || COALESCE(CAST(preferred_date AS TEXT), '')) ILIKE $${paramIndex}`);
+      whereClauses.push(`(cm.name || ' ' || cm.email || ' ' || cm.subject || ' ' || cm.message || ' ' || COALESCE(CAST(cm.preferred_date AS TEXT), '')) ILIKE $${paramIndex}`);
       params.push(`%${search}%`);
       paramIndex++;
     }
@@ -145,13 +147,13 @@ async function getAdminMessages(req, res, next) {
       queryText += ' WHERE ' + whereClauses.join(' AND ');
     }
 
-    queryText += ` ORDER BY created_at DESC LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
+    queryText += ` ORDER BY cm.created_at DESC LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
     params.push(limit, offset);
 
     const messagesResult = await db.query(queryText, params);
 
     // Count total
-    let countQuery = 'SELECT COUNT(*) AS total FROM contact_messages';
+    let countQuery = 'SELECT COUNT(*) AS total FROM contact_messages cm';
     if (whereClauses.length > 0) {
       countQuery += ' WHERE ' + whereClauses.join(' AND ');
     }
@@ -188,21 +190,30 @@ async function getAdminMessages(req, res, next) {
 // GET /api/admin/messages/:id (Admin single message)
 async function getMessageById(req, res, next) {
   try {
-    const { id } = req.params;
-    const result = await db.query('SELECT * FROM contact_messages WHERE id = $1', [id]);
+    const messageId = parsePositiveId(req.params.id);
+    if (!messageId) return res.status(400).json({ success: false, message: 'Invalid message ID.' });
+    const result = await db.query('SELECT * FROM contact_messages WHERE id = $1', [messageId]);
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Message not found' });
     }
 
     // Automatically mark as read when opened
-    await db.query('UPDATE contact_messages SET is_read = true WHERE id = $1', [id]);
+    await db.query('UPDATE contact_messages SET is_read = true WHERE id = $1', [messageId]);
+    const replies = await db.query(
+      `SELECT id, contact_message_id, reply_text, created_at, updated_at
+       FROM contact_message_replies
+       WHERE contact_message_id = $1
+       ORDER BY created_at ASC, id ASC`,
+      [messageId]
+    );
 
     const msg = result.rows[0];
     res.json({
       success: true,
       data: {
         ...msg,
-        is_read: true
+        is_read: true,
+        replies: replies.rows
       }
     });
   } catch (err) {
@@ -210,10 +221,88 @@ async function getMessageById(req, res, next) {
   }
 }
 
+// POST /api/admin/messages/:id/replies
+async function createMessageReply(req, res, next) {
+  try {
+    const messageId = parsePositiveId(req.params.id);
+    const replyText = typeof req.body.reply === 'string' ? req.body.reply.trim() : '';
+    if (!messageId) return res.status(400).json({ success: false, message: 'Invalid message ID.' });
+    if (!replyText || replyText.length > 10000) {
+      return res.status(400).json({ success: false, message: 'Replies must contain 1 to 10000 characters.' });
+    }
+
+    const message = await db.query('SELECT id FROM contact_messages WHERE id = $1', [messageId]);
+    if (message.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Message not found.' });
+    }
+    const result = await db.query(
+      `INSERT INTO contact_message_replies (contact_message_id, reply_text)
+       VALUES ($1, $2)
+       RETURNING id, contact_message_id, reply_text, created_at, updated_at`,
+      [messageId, replyText]
+    );
+    res.status(201).json({ success: true, message: 'Private reply saved.', data: result.rows[0] });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PUT /api/admin/messages/:id/replies/:replyId
+async function updateMessageReply(req, res, next) {
+  try {
+    const messageId = parsePositiveId(req.params.id);
+    const replyId = parsePositiveId(req.params.replyId);
+    const replyText = typeof req.body.reply === 'string' ? req.body.reply.trim() : '';
+    if (!messageId || !replyId) return res.status(400).json({ success: false, message: 'Invalid message or reply ID.' });
+    if (!replyText || replyText.length > 10000) {
+      return res.status(400).json({ success: false, message: 'Replies must contain 1 to 10000 characters.' });
+    }
+
+    const result = await db.query(
+      `UPDATE contact_message_replies SET reply_text = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2 AND contact_message_id = $3
+       RETURNING id, contact_message_id, reply_text, created_at, updated_at`,
+      [replyText, replyId, messageId]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Reply not found.' });
+    }
+    res.json({ success: true, message: 'Private reply updated.', data: result.rows[0] });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// DELETE /api/admin/messages/:id/replies/:replyId
+async function deleteMessageReply(req, res, next) {
+  try {
+    const messageId = parsePositiveId(req.params.id);
+    const replyId = parsePositiveId(req.params.replyId);
+    if (!messageId || !replyId) return res.status(400).json({ success: false, message: 'Invalid message or reply ID.' });
+
+    const result = await db.query(
+      'DELETE FROM contact_message_replies WHERE id = $1 AND contact_message_id = $2 RETURNING id',
+      [replyId, messageId]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Reply not found.' });
+    }
+    res.json({ success: true, message: 'Private reply deleted.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+function parsePositiveId(value) {
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 // PATCH /api/admin/messages/:id/read-status
 async function toggleReadStatus(req, res, next) {
   try {
-    const { id } = req.params;
+    const id = parsePositiveId(req.params.id);
+    if (!id) return res.status(400).json({ success: false, message: 'Invalid message ID.' });
     const { is_read } = req.body;
 
     const readValue = Boolean(is_read);
@@ -253,6 +342,9 @@ module.exports = {
   submitContactMessage,
   getAdminMessages,
   getMessageById,
+  createMessageReply,
+  updateMessageReply,
+  deleteMessageReply,
   toggleReadStatus,
   deleteMessage
 };

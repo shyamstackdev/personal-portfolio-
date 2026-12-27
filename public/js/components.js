@@ -90,7 +90,7 @@ function renderHeader() {
           <!-- Desktop CTA -->
           <div class="hidden lg:flex items-center gap-3">
             <button type="button" data-theme-toggle class="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.2 15.2A8.4 8.4 0 0 1 8.8 3.8 8.5 8.5 0 1 0 20.2 15.2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 3v3m-1.5-1.5h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
-            <a href="/contact.html" class="header-contact inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 shadow-lg shadow-indigo-600/25 transition-all">
+            <a id="header-contact-cta" href="/contact.html" class="header-contact inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 shadow-lg shadow-indigo-600/25 transition-all">
               Let's Talk
             </a>
           </div>
@@ -126,7 +126,7 @@ function renderHeader() {
         </a>
         <a href="/contact.html" ${isContact ? 'aria-current="page"' : ''} class="block px-4 py-2.5 rounded-lg text-base font-medium ${isContact ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-900'}">Contact</a>
         <div class="pt-4 border-t border-slate-800 flex items-center justify-between">
-          <a href="/contact.html" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold">Let's Talk</a>
+          <a id="mobile-contact-cta" href="/contact.html" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold">Let's Talk</a>
         </div>
       </div>
     </header>
@@ -179,10 +179,35 @@ async function loadAndRenderFooter() {
     tagline: 'Senior Full Stack Software Engineer',
     footer_text: 'Crafting robust digital experiences, scalable cloud infrastructure, and maintainable backend systems with precision engineering.',
     contact_email: 'ghanashyambudhathoki04@gmail.com',
-    contact_phone: '+1 (555) 234-5678',
-    address: 'San Francisco, CA, USA',
+    contact_phone: '+9779865438982',
+    address: 'Dolakha,Nepal',
     copyright_text: `© ${new Date().getFullYear()} Ghanashyam Budhathoki. All rights reserved.`,
-    social_links: {}
+    social_links: {},
+    navigation_links: [
+      { label: 'Home', href: '/index.html', visible: true, order: 0 },
+      { label: 'About', href: '/about.html', visible: true, order: 1 },
+      { label: 'Now', href: '/now', visible: true, order: 2 },
+      { label: 'Services', href: '/services.html', visible: true, order: 3 },
+      { label: 'Projects', href: '/projects.html', visible: true, order: 4 },
+      { label: 'Album', href: '/album.html', visible: true, order: 5 },
+      { label: 'Testimonials', href: '/testimonials.html', visible: true, order: 6 },
+      { label: 'Articles', href: '/articles', visible: true, order: 7 },
+      { label: 'AI Chat', href: '/chat', visible: true, order: 8 },
+      { label: 'Contact', href: '/contact.html', visible: true, order: 9 }
+    ],
+    footer_links: [
+      { label: 'Home', href: '/index.html', visible: true, order: 0 },
+      { label: 'About Me', href: '/about.html', visible: true, order: 1 },
+      { label: 'Now', href: '/now', visible: true, order: 2 },
+      { label: 'Engineering Services', href: '/services.html', visible: true, order: 3 },
+      { label: 'Projects', href: '/projects.html', visible: true, order: 4 },
+      { label: 'Album', href: '/album.html', visible: true, order: 5 },
+      { label: 'Testimonials', href: '/testimonials.html', visible: true, order: 6 },
+      { label: 'Technical Articles', href: '/articles', visible: true, order: 7 },
+      { label: 'Contact & Inquiries', href: '/contact.html', visible: true, order: 8 },
+      { label: 'Privacy Policy', href: '/privacy', visible: true, order: 9 },
+      { label: 'Terms of Usage', href: '/terms', visible: true, order: 10 }
+    ]
   };
 
   try {
@@ -203,6 +228,7 @@ async function loadAndRenderFooter() {
   if (navPhoto) navPhoto.src = settings.logo_url || '/favicon.jpg';
   const navLogoChar = document.getElementById('nav-logo-char');
   if (navLogoChar && settings.site_name) navLogoChar.textContent = settings.site_name.charAt(0);
+  applyConfiguredHeaderCta(settings.header_cta_text, settings.header_cta_url);
   const savedSocial = settings.social_links || {};
   const social = {
     facebook: savedSocial.facebook || 'https://www.facebook.com/share/1BqjbQhYCq/',
@@ -214,6 +240,7 @@ async function loadAndRenderFooter() {
   const xProfile = String(social.x)
     .replace(/^https?:\/\/(?:www\.)?twitter\.com(?=\/|$)/i, 'https://x.com');
 
+  applyConfiguredNavigation(settings.navigation_links);
   renderPortfolioAssistant(settings, { ...social, x: xProfile });
   if (!footerMount) return;
 
@@ -247,19 +274,7 @@ async function loadAndRenderFooter() {
           <!-- Quick Navigation -->
           <div>
             <h4 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Navigation</h4>
-            <ul class="space-y-2.5 text-sm text-slate-400">
-              <li><a href="/index.html" class="hover:text-indigo-400 transition-colors">Home</a></li>
-              <li><a href="/about.html" class="hover:text-indigo-400 transition-colors">About Me</a></li>
-              <li><a href="/services.html" class="hover:text-indigo-400 transition-colors">Engineering Services</a></li>
-                  <li><a href="/projects.html" class="hover:text-indigo-400 transition-colors">Projects</a></li>
-                  <li><a href="/album.html" class="hover:text-indigo-400 transition-colors">Album</a></li>
-                  <li><a href="/testimonials.html" class="hover:text-indigo-400 transition-colors">Testimonials</a></li>
-                  <li><a href="/articles" class="hover:text-indigo-400 transition-colors">Technical Articles</a></li>
-              <li><a href="/contact.html" class="hover:text-indigo-400 transition-colors">Contact & Inquiries</a></li>
-              <li><a href="/privacy" class="hover:text-indigo-400 transition-colors">Privacy Policy</a></li>
-              <li><a href="/terms" class="hover:text-indigo-400 transition-colors">Terms of Usage</a></li>
-              <li><button type="button" onclick="window.openCookiePreferences && window.openCookiePreferences()" class="hover:text-indigo-400 transition-colors text-left flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Cookie Preferences</button></li>
-            </ul>
+            <ul id="footer-navigation" class="space-y-2.5 text-sm text-slate-400"></ul>
           </div>
 
           <!-- Contact Details -->
@@ -294,6 +309,113 @@ async function loadAndRenderFooter() {
       </div>
     </footer>
   `;
+  renderConfiguredFooterLinks(settings.footer_links);
+}
+
+const CMS_INTERNAL_ROUTES = new Set([
+  '/', '/index.html', '/about.html', '/services.html', '/projects.html', '/album.html',
+  '/testimonials.html', '/articles', '/chat', '/contact.html', '/privacy', '/terms', '/now'
+]);
+
+function getConfiguredLinks(links) {
+  if (!Array.isArray(links)) return [];
+  return links
+    .filter(link => link && link.visible !== false && typeof link.label === 'string'
+      && CMS_INTERNAL_ROUTES.has(link.href))
+    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+}
+
+function isCurrentCmsRoute(href) {
+  const path = window.location.pathname;
+  if (href === '/' || href === '/index.html') return path === '/' || path.endsWith('/index.html');
+  if (href === '/articles') return path.startsWith('/articles');
+  return path === href || path.endsWith(href);
+}
+
+function applyConfiguredNavigation(links) {
+  const configured = getConfiguredLinks(links);
+  if (!Array.isArray(links) || !links.some(link => link?.href === '/now')) {
+    configured.push({ label: 'Now', href: '/now' });
+  }
+  if (!configured.length) return;
+  const desktop = document.querySelector('.primary-navigation');
+  const mobile = document.getElementById('mobile-menu');
+  if (!desktop || !mobile) return;
+
+  const renderLink = (link, isMobile) => {
+    const anchor = document.createElement('a');
+    anchor.href = link.href;
+    anchor.className = isMobile
+      ? 'block rounded-lg px-4 py-2.5 text-base font-medium text-slate-300 hover:bg-slate-900'
+      : 'rounded-full px-5 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800/60 hover:text-white';
+    if (link.href === '/chat') {
+      anchor.classList.add('flex', 'items-center', 'gap-1.5', 'text-indigo-400');
+      const indicator = document.createElement('span');
+      indicator.className = 'h-2 w-2 rounded-full bg-emerald-400 animate-pulse';
+      indicator.setAttribute('aria-hidden', 'true');
+      anchor.append(indicator, document.createTextNode(link.label));
+    } else {
+      anchor.textContent = link.label;
+    }
+    if (isCurrentCmsRoute(link.href)) {
+      anchor.setAttribute('aria-current', 'page');
+      anchor.classList.add('bg-indigo-600', 'text-white');
+    }
+    return anchor;
+  };
+
+  desktop.replaceChildren(...configured.map(link => renderLink(link, false)));
+  mobile.replaceChildren(...configured.map(link => renderLink(link, true)));
+}
+
+function applyConfiguredHeaderCta(label, href) {
+  if (typeof label !== 'string' || !label.trim() || !CMS_INTERNAL_ROUTES.has(href)) return;
+  ['header-contact-cta', 'mobile-contact-cta'].forEach(id => {
+    const link = document.getElementById(id);
+    if (!link) return;
+    link.href = href;
+    link.textContent = label.trim();
+  });
+}
+
+function renderConfiguredFooterLinks(links) {
+  const list = document.getElementById('footer-navigation');
+  const configured = getConfiguredLinks(links).filter(link => link.href !== '/help');
+  if (!list) return;
+  if (!Array.isArray(links) || !links.some(link => link?.href === '/now')) {
+    configured.push({ label: 'Now', href: '/now' });
+  }
+  list.replaceChildren(...configured.map(link => {
+    const item = document.createElement('li');
+    const anchor = document.createElement('a');
+    anchor.href = link.href;
+    anchor.className = 'hover:text-indigo-400 transition-colors';
+    anchor.textContent = link.label;
+    item.appendChild(anchor);
+    return item;
+  }));
+  const preferences = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'flex items-center gap-1.5 text-left transition-colors hover:text-indigo-400';
+  button.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Cookie Preferences';
+  button.addEventListener('click', () => window.openCookiePreferences?.());
+  preferences.appendChild(button);
+  list.appendChild(preferences);
+  const help = document.createElement('li');
+  const helpLink = document.createElement('a');
+  helpLink.href = '/help';
+  helpLink.className = 'hover:text-indigo-400 transition-colors';
+  helpLink.textContent = 'Website Help';
+  help.appendChild(helpLink);
+  list.appendChild(help);
+  const aiGuide = document.createElement('li');
+  const aiGuideLink = document.createElement('a');
+  aiGuideLink.href = '/llms.txt';
+  aiGuideLink.className = 'hover:text-indigo-400 transition-colors';
+  aiGuideLink.textContent = 'AI Guide';
+  aiGuide.appendChild(aiGuideLink);
+  list.appendChild(aiGuide);
 }
 
 function renderPortfolioAssistant(settings, social) {
@@ -475,7 +597,7 @@ function renderPortfolioAssistant(settings, social) {
     }
     if (/\b(experience|years|career|professional title|job title|role)\b/.test(text)) {
       return {
-        text: 'The portfolio presents Ghanashyam as a full-stack software engineer and cloud architect, and describes his interests across frontend and backend development, APIs, databases, architecture, security, and product design. The homepage currently displays 8+ years of experience, 120+ projects delivered, and 98% client retention.',
+        text: 'The portfolio presents Ghanashyam as a full-stack software engineer and cloud architect, and describes his interests across frontend and backend development, APIs, databases, architecture, security, and product design. The current experience, project-delivery, and client-retention figures are managed on the homepage.',
         links: [{ label: 'Home', href: '/index.html' }, { label: 'Read the biography', href: '/about.html' }]
       };
     }

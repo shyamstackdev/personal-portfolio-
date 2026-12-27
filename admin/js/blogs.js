@@ -137,6 +137,9 @@ async function loadAdminBlogs() {
             <button onclick="openBlogModal(${b.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-300 hover:bg-slate-800" title="Edit Article">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
             </button>
+            <button onclick="toggleBlogPin(${b.id}, ${!b.is_pinned})" class="p-1.5 rounded-lg ${b.is_pinned ? 'text-amber-300 hover:text-slate-300' : 'text-slate-400 hover:text-amber-300'} hover:bg-slate-800" title="${b.is_pinned ? 'Unpin Article' : 'Pin Article'}" aria-label="${b.is_pinned ? 'Unpin' : 'Pin'} ${escapeHtml(b.title)}">
+              <svg class="w-4 h-4" fill="${b.is_pinned ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 3l5 5-4 1-4 4 1 4-2 2-4-4-5 5 5-5-4-4 2-2 4 1 4-4 1-3z"/></svg>
+            </button>
             <button onclick="confirmDeleteBlog(${b.id}, '${escapeHtml(b.title.replace(/'/g, "\\'"))}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800" title="Delete Article">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
             </button>
@@ -157,6 +160,19 @@ async function loadAdminBlogs() {
 
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-rose-400">Error: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function toggleBlogPin(id, isPinned) {
+  try {
+    await adminFetch(`/api/admin/blogs/${id}/pin`, {
+      method: 'PATCH',
+      body: { is_pinned: isPinned }
+    });
+    showAdminToast(isPinned ? 'Article pinned to the top.' : 'Article unpinned.', 'success');
+    await loadAdminBlogs();
+  } catch (err) {
+    showAdminToast(err.message, 'error');
   }
 }
 

@@ -160,6 +160,7 @@ async function loadBlogs() {
           <!-- Thumbnail -->
           <a href="/articles/${encodeURIComponent(b.slug)}" class="block relative aspect-video overflow-hidden bg-slate-800">
             <img src="${escapeHtml(b.featured_image || 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=800&q=80')}" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" decoding="async">
+            ${b.is_pinned ? '<span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-400 text-slate-950">Pinned</span>' : ''}
             ${b.category_name ? `
               <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-950/80 backdrop-blur-md text-indigo-300 border border-indigo-500/30">
                 ${escapeHtml(b.category_name)}

@@ -28,6 +28,7 @@ router.get('/admin/:id', authenticateAdmin, blogController.getAdminBlogById);
 router.post('/admin', authenticateAdmin, blogController.createBlog);
 router.put('/admin/:id', authenticateAdmin, blogController.updateBlog);
 router.delete('/admin/:id', authenticateAdmin, blogController.deleteBlog);
+router.patch('/admin/:id/pin', authenticateAdmin, blogController.setBlogPinned);
 router.patch('/admin/:id/status', authenticateAdmin, blogController.changeBlogStatus);
 
 module.exports = router;

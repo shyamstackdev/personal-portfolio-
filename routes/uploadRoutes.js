@@ -175,7 +175,7 @@ router.get('/:id', async (req, res, next) => {
 
   try {
     const result = await db.query(
-      'SELECT file_name, content_type, image_data FROM uploaded_assets WHERE id = $1',
+      'SELECT file_name, content_type, image_data FROM uploaded_assets WHERE id = $1 AND user_id IS NULL',
       [id]
     );
     if (result.rows.length === 0) {

@@ -80,7 +80,28 @@ async function loadAdminComments() {
 
         <!-- Comment Content -->
         <td class="px-6 py-4 max-w-sm">
-          <p class="text-xs text-slate-200 line-clamp-2">${escapeHtml(c.comment_text)}</p>
+          <div class="min-w-[220px] space-y-3">
+            <div class="rounded-xl border border-slate-700/80 bg-slate-950/70 p-3">
+              <p class="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">User message</p>
+              <p class="break-words whitespace-pre-wrap text-xs leading-relaxed text-slate-200">${escapeHtml(c.comment_text)}</p>
+            </div>
+            <div class="space-y-2 rounded-xl border border-indigo-900/60 bg-indigo-950/20 p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-indigo-300">Admin reply · Private</p>
+                <span id="comment-reply-status-${Number(c.id)}" class="text-[10px] ${c.admin_reply ? 'text-emerald-300' : 'text-slate-500'}">${c.admin_reply ? 'Saved privately' : 'No reply yet'}</span>
+              </div>
+              <textarea id="comment-admin-reply-${Number(c.id)}" data-saved-reply="${escapeHtml(c.admin_reply || '')}" rows="3" maxlength="2000" placeholder="Write a reply..." oninput="handleAdminCommentReplyInput(${Number(c.id)})" class="block w-full min-w-0 resize-y rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-xs leading-relaxed text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none">${escapeHtml(c.admin_reply || '')}</textarea>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="comment-reply-count-${Number(c.id)}" class="text-[10px] text-slate-500">${(c.admin_reply || '').length} / 2000</span>
+                <div class="flex flex-wrap justify-end gap-2">
+                  <button id="comment-reply-cancel-${Number(c.id)}" type="button" onclick="cancelAdminCommentReply(${Number(c.id)})" class="hidden min-h-9 rounded-lg border border-slate-700 px-3 py-1.5 text-[10px] font-semibold text-slate-300 hover:bg-slate-800">Cancel</button>
+                  ${c.admin_reply ? `<button type="button" onclick="deleteAdminCommentReply(${Number(c.id)})" class="min-h-9 rounded-lg border border-rose-800/60 px-3 py-1.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-950/50">Delete</button>` : ''}
+                  <button id="comment-reply-save-${Number(c.id)}" type="button" onclick="saveAdminCommentReply(${Number(c.id)})" disabled class="min-h-9 rounded-lg bg-indigo-600 px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-45">${c.admin_reply ? 'Save Changes' : 'Send Reply'}</button>
+                </div>
+              </div>
+              <p id="comment-reply-feedback-${Number(c.id)}" class="hidden break-words text-[10px]" role="status" aria-live="polite"></p>
+            </div>
+          </div>
         </td>
 
         <!-- Article Title -->
@@ -147,6 +168,109 @@ async function loadAdminComments() {
     tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-rose-400">Error: ${escapeHtml(err.message)}</td></tr>`;
   }
 }
+
+window.updateAdminCommentReplyComposer = (id) => {
+  const input = document.getElementById(`comment-admin-reply-${id}`);
+  if (!input) return;
+  const changed = input.value.trim() !== input.dataset.savedReply;
+  const saveButton = document.getElementById(`comment-reply-save-${id}`);
+  const cancelButton = document.getElementById(`comment-reply-cancel-${id}`);
+  document.getElementById(`comment-reply-count-${id}`).textContent = `${input.value.length} / 2000`;
+  saveButton.disabled = !input.value.trim() || !changed || saveButton.dataset.loading === 'true';
+  saveButton.textContent = input.dataset.savedReply ? 'Save Changes' : 'Send Reply';
+  cancelButton.classList.toggle('hidden', !changed);
+  if (changed && saveButton.dataset.loading !== 'true') {
+    const status = document.getElementById(`comment-reply-status-${id}`);
+    status.textContent = 'Unsaved changes';
+    status.className = 'text-[10px] text-amber-300';
+  }
+};
+
+window.handleAdminCommentReplyInput = (id) => {
+  window.updateAdminCommentReplyComposer(id);
+  const saveButton = document.getElementById(`comment-reply-save-${id}`);
+  if (saveButton.dataset.loading !== 'true') {
+    document.getElementById(`comment-reply-feedback-${id}`).classList.add('hidden');
+  }
+};
+
+window.cancelAdminCommentReply = (id) => {
+  const input = document.getElementById(`comment-admin-reply-${id}`);
+  if (!input) return;
+  input.value = input.dataset.savedReply;
+  const status = document.getElementById(`comment-reply-status-${id}`);
+  status.textContent = input.dataset.savedReply ? 'Saved privately' : 'No reply yet';
+  status.className = `text-[10px] ${input.dataset.savedReply ? 'text-emerald-300' : 'text-slate-500'}`;
+  document.getElementById(`comment-reply-feedback-${id}`).classList.add('hidden');
+  window.updateAdminCommentReplyComposer(id);
+};
+
+window.saveAdminCommentReply = async (id) => {
+  const input = document.getElementById(`comment-admin-reply-${id}`);
+  const saveButton = document.getElementById(`comment-reply-save-${id}`);
+  const status = document.getElementById(`comment-reply-status-${id}`);
+  const feedback = document.getElementById(`comment-reply-feedback-${id}`);
+  if (!input || !input.value.trim() || saveButton.disabled) return;
+  saveButton.dataset.loading = 'true';
+  saveButton.disabled = true;
+  saveButton.textContent = 'Saving…';
+  input.disabled = true;
+  status.textContent = 'Saving privately…';
+  feedback.className = 'text-[10px] text-slate-400';
+  feedback.textContent = 'Saving private reply…';
+  try {
+    await adminFetch(`/api/admin/comments/${id}/reply`, {
+      method: 'PUT',
+      body: { reply: input.value.trim() }
+    });
+    input.dataset.savedReply = input.value.trim();
+    status.textContent = 'Saved privately';
+    status.className = 'text-[10px] text-emerald-300';
+    feedback.className = 'text-[10px] text-emerald-300';
+    feedback.textContent = 'Reply saved successfully. It is not shown publicly.';
+    showAdminToast('Private admin reply saved.', 'success');
+  } catch (error) {
+    status.textContent = input.dataset.savedReply ? 'Saved reply unchanged' : 'Not saved';
+    status.className = 'text-[10px] text-rose-300';
+    feedback.className = 'text-[10px] text-rose-300';
+    feedback.textContent = 'Unable to send reply. Please try again.';
+    showAdminToast(`Could not save admin reply: ${error.message}`, 'error');
+  } finally {
+    input.disabled = false;
+    saveButton.dataset.loading = 'false';
+    window.updateAdminCommentReplyComposer(id);
+  }
+};
+
+window.deleteAdminCommentReply = (id) => {
+  const input = document.getElementById(`comment-admin-reply-${id}`);
+  if (!input) return;
+  showConfirmModal({
+    title: 'Delete private reply',
+    message: 'This reply will be removed from the admin comment record and is not visible publicly.',
+    confirmText: 'Delete reply',
+    onConfirm: async () => {
+      const status = document.getElementById(`comment-reply-status-${id}`);
+      const feedback = document.getElementById(`comment-reply-feedback-${id}`);
+      try {
+        await adminFetch(`/api/admin/comments/${id}/reply`, { method: 'PUT', body: { reply: '' } });
+        input.value = '';
+        input.dataset.savedReply = '';
+        status.textContent = 'No reply yet';
+        status.className = 'text-[10px] text-slate-500';
+        feedback.className = 'text-[10px] text-emerald-300';
+        feedback.textContent = 'Private reply deleted.';
+        showAdminToast('Private admin reply deleted.', 'success');
+        window.updateAdminCommentReplyComposer(id);
+        await loadAdminComments();
+      } catch (error) {
+        feedback.className = 'text-[10px] text-rose-300';
+        feedback.textContent = 'Unable to delete reply. Please try again.';
+        showAdminToast(`Could not delete admin reply: ${error.message}`, 'error');
+      }
+    }
+  });
+};
 
 function setupEventListeners() {
   // Tab switching

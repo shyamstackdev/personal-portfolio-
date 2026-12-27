@@ -6,6 +6,9 @@
   <title>About Me | Ghanashyam Budhathoki</title>
   <meta name="description" content="Meet Ghanashyam Budhathoki: programmer, writer, and builder interested in technology, creativity, and turning ideas into real products.">
   <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/pwa-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('portfolio-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
   <link rel="stylesheet" href="/css/tailwind.css">
   <link rel="stylesheet" href="/css/styles.css">
@@ -16,9 +19,10 @@
 
   <main id="main-content" class="flex-grow py-16 sm:py-20">
     <div id="about-page" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-      <header class="max-w-3xl mb-10 sm:mb-14" data-scroll-reveal>
-        <p class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">About Me</p>
-        <h1 id="about-page-title" class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight mt-3">Programmer. Writer. Builder.</h1>
+      <header class="max-w-3xl mb-10 sm:mb-14" data-scroll-reveal data-page-intro="about">
+        <p class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400" data-page-intro-badge>About Me</p>
+        <h1 id="about-page-title" data-page-intro-title class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight mt-3">Programmer. Writer. Builder.</h1>
+        <p class="mt-4 text-lg leading-relaxed text-slate-400" data-page-intro-description>A look at the ideas, experience, and thoughtful engineering behind the products I build.</p>
       </header>
 
       <p id="about-page-error" class="text-sm text-rose-400" role="alert" hidden></p>
@@ -41,5 +45,6 @@
   <script src="/js/about-content.js"></script>
   <script src="/js/scroll-reveal.js"></script>
   <script src="/js/about.js"></script>
+  <script src="/js/page-introductions.js"></script>
 </body>
 </html>

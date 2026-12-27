@@ -89,11 +89,37 @@ function validateProject(body) {
   };
 }
 
+async function validateProjectImage(image) {
+  if (!image) return null;
+
+  const uploadedAsset = /^\/api\/upload\/([1-9]\d*)$/.exec(image);
+  if (uploadedAsset) {
+    const result = await db.query(
+      'SELECT id FROM uploaded_assets WHERE id = $1 AND user_id IS NULL',
+      [uploadedAsset[1]]
+    );
+    return result.rowCount
+      ? null
+      : 'Uploaded project image was not found in permanent storage. Please upload it again.';
+  }
+
+  try {
+    const parsed = new URL(image);
+    if (['http:', 'https:'].includes(parsed.protocol)) return null;
+  } catch {
+    // Reject deployment-local paths so project images cannot silently depend on ephemeral files.
+  }
+
+  return 'Project images must be uploaded using the project image picker or use a valid HTTP or HTTPS URL.';
+}
+
 async function createProject(req, res, next) {
   try {
     const validated = validateProject(req.body);
     if (validated.error) return res.status(400).json({ success: false, message: validated.error });
     const p = validated.data;
+    const imageError = await validateProjectImage(p.image);
+    if (imageError) return res.status(400).json({ success: false, message: imageError });
     const result = await db.query(
       `INSERT INTO projects
        (title, description, image, tech_stack, live_url, github_url, problem_statement, solution,
@@ -115,6 +141,8 @@ async function updateProject(req, res, next) {
     const validated = validateProject(req.body);
     if (validated.error) return res.status(400).json({ success: false, message: validated.error });
     const p = validated.data;
+    const imageError = await validateProjectImage(p.image);
+    if (imageError) return res.status(400).json({ success: false, message: imageError });
     const result = await db.query(
       `UPDATE projects SET title=$1, description=$2, image=$3, tech_stack=$4, live_url=$5,
        github_url=$6, problem_statement=$7, solution=$8, impact=$9, architecture=$10,

@@ -7,6 +7,9 @@
   <meta name="description" content="Official Privacy Policy for Ghanashyam Budhathoki portfolio platform, detailing our data collection, AI Assistant interactions, cookies, and user rights.">
   <link rel="canonical" href="https://www.ghanashyambudhathoki.com.np/privacy">
   <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/pwa-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   
   <script>try{document.documentElement.dataset.theme='dark'}catch{document.documentElement.dataset.theme='dark'}</script>
   <link rel="stylesheet" href="/css/tailwind.css">
@@ -146,7 +149,7 @@
       </div>
 
       <!-- Hero Header -->
-      <div class="legal-card relative overflow-hidden rounded-3xl p-6 sm:p-10 mb-10 shadow-2xl">
+      <div class="legal-card relative overflow-hidden rounded-3xl p-6 sm:p-10 mb-10 shadow-2xl" data-page-intro="privacy-policy">
         <div class="space-y-4">
           <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shadow-inner">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -154,8 +157,8 @@
             </svg>
           </div>
           <div>
-            <h1 id="legal-title" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Privacy Policy</h1>
-            <p id="legal-summary" class="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+            <h1 id="legal-title" data-page-intro-title class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Privacy Policy</h1>
+            <p id="legal-summary" data-page-intro-description class="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
               Learn how Ghanashyam Budhathoki collects, protects, and handles your personal data, user accounts, and AI chat interactions.
             </p>
           </div>
@@ -200,14 +203,94 @@
       <!-- Main Policy Content Article -->
       <article class="legal-card rounded-3xl p-6 sm:p-10 shadow-xl">
         <div id="legal-content" class="legal-content">
-          <!-- Dynamically populated or rendered from initial cache -->
-          <div class="animate-pulse space-y-4">
-            <div class="h-6 bg-slate-800 rounded w-1/3"></div>
-            <div class="h-4 bg-slate-800 rounded w-full"></div>
-            <div class="h-4 bg-slate-800 rounded w-5/6"></div>
-            <div class="h-6 bg-slate-800 rounded w-1/4 mt-8"></div>
-            <div class="h-4 bg-slate-800 rounded w-full"></div>
-          </div>
+
+          <h2>1. Introduction</h2>
+          <p>Welcome to the official portfolio and interactive platform of <strong>Ghanashyam Budhathoki</strong> ("we", "our", or "the Platform"), accessible at <a href="https://www.ghanashyambudhathoki.com.np">https://www.ghanashyambudhathoki.com.np</a>. We respect your privacy and are committed to protecting any personal data you share with us. This Privacy Policy details our practices regarding the collection, use, disclosure, and protection of your personal information when you visit our portfolio, register an account, utilize our AI Assistant, or contact us.</p>
+          <p>By accessing or using this Platform, you acknowledge that you have read and understood this Privacy Policy. If you disagree with any part of this policy, please discontinue your use of the Platform.</p>
+
+          <h2>2. Information We Collect</h2>
+          <p>We collect information in the following ways to deliver high-quality, personalized software engineering experiences:</p>
+          <ul>
+            <li><strong>Account &amp; Profile Information:</strong> When you register or sign in to use advanced portfolio features or save chat history, we collect your name, email address, and an encrypted hash of your password. We never store plain-text passwords.</li>
+            <li><strong>AI Chat Conversations &amp; Queries:</strong> When you interact with our AI Assistant, your messages, pinned conversation status, and assistant preferences are stored to provide chat history and account settings. Guest users' messages are processed in real-time and are not stored long-term.</li>
+            <li><strong>AI File and Image Uploads:</strong> If you upload PDF, DOCX, or XLSX files, extracted text is stored in your account's private Personal Knowledge library until you remove it or delete your account. JPG, PNG, and WebP image uploads are stored privately for image understanding. The relevant document text or image is sent to our AI provider only when used to answer a question.</li>
+            <li><strong>Contact Form Communications:</strong> When you submit an inquiry through our contact form, we collect your name, email address, subject, message body, and IP address to prevent spam and respond to your inquiry.</li>
+            <li><strong>Technical &amp; Usage Data:</strong> We automatically log standard server metadata including your IP address, browser type, device specifications, operating system, referring URLs, page view counts, and timestamps to maintain security and monitor application performance. If you enable analytics, we also record portfolio visits with the country code provided by our hosting platform's IP geolocation; raw IP addresses are not stored in visitor analytics.</li>
+            <li><strong>Guest Usage Data:</strong> For unauthenticated (guest) users accessing the AI chat, we may store a temporary session identifier to enforce fair-use guest limits (e.g., 3 free messages). This identifier is stored in your browser's localStorage and expires naturally.</li>
+          </ul>
+
+          <h2>3. Cookies &amp; Session Storage</h2>
+          <p>We use essential cookies and local storage tokens for platform functionality, and only use the anonymous visitor identifier for analytics when analytics consent is enabled:</p>
+          <ul>
+            <li><strong>Authentication Tokens (JWT):</strong> Secure JSON Web Tokens stored via HTTP-only cookies or local storage to authenticate your sessions and maintain your signed-in state across visits.</li>
+            <li><strong>Preferences:</strong> Local storage and account settings preserve your theme, preferred assistant language and mode, web-search preference, and guest usage counter.</li>
+            <li><strong>Guest Session Identifiers:</strong> A lightweight anonymous identifier stored in localStorage to track guest AI usage limits. This contains no personally identifiable information.</li>
+            <li><strong>Visitor Analytics Identifier:</strong> When analytics consent is enabled, a random first-party identifier is stored in localStorage and hashed before storage in our analytics database. We record only that hash, the hosting platform-detected country (or an undetected status), and visit timestamps; we do not store IP addresses or detailed device fingerprints for this analytics feature.</li>
+            <li><strong>Security Gate Tokens:</strong> Short-lived challenge tokens used to verify browser legitimacy and protect against automated abuse of our APIs.</li>
+          </ul>
+          <p>We do not use invasive third-party tracking, advertising cookies, or cross-site behavioral analytics cookies. You may disable analytics in Cookie Settings or clear browser localStorage at any time to reset the anonymous visitor identifier and guest session data.</p>
+
+          <h2>4. How We Use Your Information</h2>
+          <p>Your information is utilized solely for legitimate operational purposes:</p>
+          <ul>
+            <li>To authenticate and manage your user account securely.</li>
+            <li>To provide, maintain, and personalize the AI Assistant and remember your conversation history across sessions.</li>
+            <li>To process documents and images that you choose to attach or add to your Personal Knowledge library.</li>
+            <li>To reply to your engineering service inquiries, collaboration requests, and contact form submissions.</li>
+            <li>To monitor platform health, diagnose technical anomalies, and defend against malicious attacks, automated scraping, or unauthorized access attempts.</li>
+            <li>To enforce fair-use guest limits on unauthenticated AI chat access.</li>
+            <li>To analyze aggregate, anonymized usage trends to improve platform features and performance.</li>
+          </ul>
+
+          <h2>5. AI Assistant &amp; Third-Party Service Providers</h2>
+          <p>To power our conversational AI features, prompts and relevant context are transmitted to inference providers, including <strong>OpenRouter</strong> and the model provider selected for the request. When you ask about a personal document or image, the relevant extracted text or image is included with that request so the model can answer. Do not upload information you do not want processed by these providers.</p>
+          <p>We do not sell, rent, or monetize your personal conversations or personal information to third-party data brokers or advertisers. AI inference providers process only the minimal context necessary to generate a response and are contractually obligated to maintain data security standards.</p>
+          <ul>
+            <li><strong>OpenRouter:</strong> Acts as our AI inference gateway. Refer to their privacy policy at <a href="https://openrouter.ai/privacy" target="_blank" rel="noopener noreferrer">openrouter.ai/privacy</a> for details on how prompts are handled.</li>
+            <li><strong>Vercel:</strong> Our hosting and deployment platform. Infrastructure-level logs may be maintained according to Vercel's data retention policies.</li>
+            <li><strong>Neon / PostgreSQL:</strong> Our managed database provider for storing account data, conversation history, and portfolio content.</li>
+          </ul>
+
+          <h2>6. Data Security &amp; Storage</h2>
+          <p>We enforce rigorous technical safeguards designed to protect your personal data against unauthorized access, disclosure, alteration, or destruction:</p>
+          <ul>
+            <li>All communications between your browser and our server are encrypted in transit using Transport Layer Security (HTTPS/TLS).</li>
+            <li>User passwords are protected with modern, salted <code>bcrypt</code> cryptographic hashing — plain-text passwords are never stored or logged.</li>
+            <li>All database queries are executed using parameterized statements to safeguard against SQL injection vulnerabilities.</li>
+            <li>Administrative panels and management APIs are protected behind multi-tier authorization controls including JWT verification and role-based access.</li>
+            <li>Rate limiting is enforced on all authentication and AI endpoints to prevent brute-force attacks and abuse.</li>
+            <li>Sensitive environment variables such as API keys and database credentials are stored securely as server-side environment variables and are never exposed to the browser.</li>
+          </ul>
+
+          <h2>7. Data Retention &amp; Your Rights</h2>
+          <p>We retain your personal data and chat history only for as long as your account remains active or as needed to provide our services effectively. You have the following rights regarding your data:</p>
+          <ul>
+            <li><strong>Right to Access:</strong> You may request a summary of the personal information we hold about you at any time.</li>
+            <li><strong>Right to Rectification:</strong> You may update or correct your account profile information through your account settings.</li>
+            <li><strong>Right to Deletion:</strong> You may request complete deletion of your account, conversation history, and associated personal data by contacting us directly.</li>
+            <li><strong>Personal Knowledge:</strong> You can review and remove uploaded documents from the Personal Knowledge panel in AI Chat. Deleting your account also removes its stored documents and private image uploads.</li>
+            <li><strong>Right to Data Portability:</strong> You may request an export of your conversation history and account data in a machine-readable format.</li>
+            <li><strong>Right to Withdraw Consent:</strong> Where processing is based on consent, you may withdraw consent at any time, which will not affect the lawfulness of prior processing.</li>
+          </ul>
+          <p>To exercise any of these rights, please contact us using the details in Section 9 below. We will respond to all legitimate requests within a reasonable timeframe.</p>
+
+          <h2>8. Children's Privacy</h2>
+          <p>This Platform is not directed to individuals under the age of 13. We do not knowingly collect personal information from children under 13. If we become aware that a child under 13 has provided personal information without verifiable parental consent, we will take steps to delete that information promptly. If you are a parent or guardian and believe your child has provided us with personal information, please contact us immediately.</p>
+
+          <h2>9. Changes to This Privacy Policy</h2>
+          <p>We reserve the right to update or modify this Privacy Policy at any time to reflect changes in our data practices, legal requirements, or service features. Any significant changes will be effective immediately upon posting to this page with an updated revision date shown in the header. We encourage you to review this page periodically. Your continued use of the Platform after changes are posted constitutes your acceptance of the revised Privacy Policy.</p>
+
+          <h2>10. Contact Us</h2>
+          <p>If you have any questions, concerns, data access requests, or complaints regarding this Privacy Policy or our data practices, please reach out directly:</p>
+          <p>
+            <strong>Ghanashyam Budhathoki</strong><br>
+            Full-Stack Software Engineer<br>
+            Email: <a href="mailto:ghanashyambudhathoki04@gmail.com">ghanashyambudhathoki04@gmail.com</a><br>
+            Website: <a href="https://www.ghanashyambudhathoki.com.np">https://www.ghanashyambudhathoki.com.np</a><br>
+            Contact Form: <a href="/contact.html">https://www.ghanashyambudhathoki.com.np/contact</a>
+          </p>
+          <p>We are committed to working with you to obtain a fair resolution of any privacy concern. All requests will be acknowledged within 5 business days.</p>
+
         </div>
       </article>
 
@@ -236,89 +319,6 @@
   <script src="/js/theme.js"></script>
   <script src="/js/components.js"></script>
   <script src="/js/cookie-gate.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', async () => {
-      const contentEl = document.getElementById('legal-content');
-      const titleEl = document.getElementById('legal-title');
-      const summaryEl = document.getElementById('legal-summary');
-      const dateEl = document.getElementById('legal-date');
-
-      try {
-        const res = await apiFetch('/api/legal/privacy-policy');
-        if (res.success && res.data) {
-          const page = res.data;
-          if (page.title) titleEl.textContent = page.title;
-          if (page.summary) summaryEl.textContent = page.summary;
-          if (page.content) contentEl.innerHTML = page.content;
-          if (page.meta_title) document.title = page.meta_title;
-          if (page.updated_at) {
-            const date = new Date(page.updated_at);
-            dateEl.textContent = date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-          }
-        } else {
-          showFallback();
-        }
-      } catch (err) {
-        console.warn('Could not fetch legal page from API, using fallback:', err);
-        showFallback();
-      }
-
-      function showFallback() {
-        contentEl.innerHTML = `
-          <h2>1. Introduction</h2>
-          <p>Welcome to the official portfolio and interactive platform of <strong>Ghanashyam Budhathoki</strong> ("we", "our", or "the Platform"), accessible at <a href="https://www.ghanashyambudhathoki.com.np">https://www.ghanashyambudhathoki.com.np</a>. We respect your privacy and are committed to protecting any personal data you share with us. This Privacy Policy details our practices regarding the collection, use, disclosure, and protection of your personal information when you visit our portfolio, register an account, utilize our AI Assistant, or contact us.</p>
-
-          <h2>2. Information We Collect</h2>
-          <p>We collect information in the following ways to deliver high-quality, personalized software engineering experiences:</p>
-          <ul>
-            <li><strong>Account &amp; Profile Information:</strong> When you register or sign in to use advanced portfolio features or save chat history, we collect your name, email address, and an encrypted hash of your password. We never store plain-text passwords.</li>
-            <li><strong>AI Chat Conversations &amp; Queries:</strong> When you interact with our AI Assistant, your messages, conversation threads, and feedback are stored to allow persistent chat history across your sessions.</li>
-            <li><strong>Contact Form Communications:</strong> When you submit an inquiry through our contact form, we collect your name, email address, subject, message body, and IP address to prevent spam and respond to your inquiry.</li>
-            <li><strong>Technical &amp; Usage Data:</strong> We automatically log standard server metadata including your IP address, browser type, device specifications, operating system, referring URLs, and timestamps to maintain security and monitor application performance.</li>
-          </ul>
-
-          <h2>3. Cookies &amp; Session Storage</h2>
-          <p>We use essential cookies and local storage tokens strictly necessary for platform functionality:</p>
-          <ul>
-            <li><strong>Authentication Tokens (JWT):</strong> Secure JSON Web Tokens stored via HTTP-only cookies or local storage to authenticate your sessions and maintain your signed-in state.</li>
-            <li><strong>Preference Cookies:</strong> Local storage settings to preserve your UI theme preferences (such as dark mode) and assistant drawer states.</li>
-          </ul>
-          <p>We do not use invasive third-party tracking or advertising cookies.</p>
-
-          <h2>4. How We Use Your Information</h2>
-          <p>Your information is utilized solely for legitimate operational purposes:</p>
-          <ul>
-            <li>To authenticate and manage your user account.</li>
-            <li>To provide, maintain, and personalize the AI Assistant and remember your conversation history.</li>
-            <li>To reply to your engineering service inquiries and collaboration requests.</li>
-            <li>To monitor platform health, diagnose technical anomalies, and defend against malicious attacks or unauthorized access.</li>
-          </ul>
-
-          <h2>5. AI Assistant &amp; Third-Party Service Providers</h2>
-          <p>To power our conversational AI features, prompts and relevant context are transmitted to secure inference providers, including <strong>OpenRouter</strong> and underlying model providers (e.g., OpenAI). Prompts are processed strictly to generate real-time responses for your session. We do not sell, rent, or monetize your personal conversations or personal information to third-party data brokers or advertisers.</p>
-
-          <h2>6. Data Security &amp; Storage</h2>
-          <p>We enforce rigorous technical safeguards designed to protect your personal data:</p>
-          <ul>
-            <li>All communications are encrypted in transit using Transport Layer Security (HTTPS/TLS).</li>
-            <li>User passwords are protected with modern, salted <code>bcrypt</code> cryptographic hashing.</li>
-            <li>All database queries are executed using parameterized statements to safeguard against SQL injection vulnerabilities.</li>
-            <li>Administrative panels and management APIs are protected behind multi-tier authorization controls.</li>
-          </ul>
-
-          <h2>7. Data Retention &amp; Your Rights</h2>
-          <p>We retain your personal data and chat history only for as long as your account remains active or as needed to provide our services. You have the right to access, update, export, or delete your account and chat logs at any time.</p>
-
-          <h2>8. Contact Us</h2>
-          <p>If you have any questions, concerns, or requests regarding this Privacy Policy, please reach out to:</p>
-          <p>
-            <strong>Ghanashyam Budhathoki</strong><br>
-            Email: <a href="mailto:ghanashyambudhathoki04@gmail.com">ghanashyambudhathoki04@gmail.com</a><br>
-            Website: <a href="https://www.ghanashyambudhathoki.com.np">https://www.ghanashyambudhathoki.com.np</a>
-          </p>
-        `;
-      }
-    });
-  </script>
+  <script src="/js/page-introductions.js"></script>
 </body>
 </html>

@@ -1,13 +1,28 @@
 // Public Homepage Logic
 
-document.addEventListener('DOMContentLoaded', async () => {
-  await Promise.all([
-    loadHomepageContent(),
-    loadAvailabilityStatus(),
-    loadFeaturedServices(),
-    loadFeaturedBlogs()
-  ]);
-});
+let homepageInitializationInProgress = false;
+let homepageBannerUrls = [];
+let homepageBannerIndex = 0;
+let homepageBannerTimer = null;
+let homepageBannerPaused = false;
+
+document.addEventListener('DOMContentLoaded', initializeHomepage);
+
+async function initializeHomepage() {
+  if (homepageInitializationInProgress) return;
+  homepageInitializationInProgress = true;
+
+  try {
+    await Promise.allSettled([
+      loadHomepageContent(),
+      loadAvailabilityStatus(),
+      loadFeaturedServices(),
+      loadFeaturedBlogs()
+    ]);
+  } finally {
+    homepageInitializationInProgress = false;
+  }
+}
 
 async function loadAvailabilityStatus() {
   try {
@@ -30,8 +45,29 @@ async function loadAvailabilityStatus() {
 async function loadHomepageContent() {
   try {
     const res = await apiFetch('/api/settings/homepage');
-    if (!res.success || !res.data) return;
+    if (!res.success || !res.data) throw new Error('Homepage content could not be loaded.');
     const cms = res.data;
+
+    const banner = document.getElementById('homepage-display-banner');
+    const bannerSection = document.getElementById('homepage-display-banner-section');
+    homepageBannerUrls = Array.isArray(cms.share_image_urls) && cms.share_image_urls.length
+      ? cms.share_image_urls
+      : (cms.share_image_url ? [cms.share_image_url] : []);
+    if (homepageBannerUrls.length && banner && bannerSection) {
+      setupHomepageBannerDismissal(bannerSection);
+      setupHomepageBannerCarousel(banner, bannerSection);
+      loadHomepageBannerImage(banner, homepageBannerUrls[0])
+        .then(() => {
+          bannerSection.classList.remove('hidden');
+          document.body.classList.add('homepage-banner-open');
+          document.getElementById('homepage-display-banner-close')?.focus();
+          startHomepageBannerAutoplay();
+        })
+        .catch(err => {
+          bannerSection.classList.add('hidden');
+          console.warn('Error loading homepage banner:', err.message);
+        });
+    }
 
     // Hero Section
     if (cms.hero_badge) document.getElementById('hero-badge').textContent = cms.hero_badge;
@@ -51,10 +87,16 @@ async function loadHomepageContent() {
       if (cms.hero_secondary_cta_url) sCta.href = cms.hero_secondary_cta_url;
     }
 
-    // Stats
-    if (cms.about_experience_years) document.getElementById('stat-experience').textContent = cms.about_experience_years;
-    if (cms.about_projects_completed) document.getElementById('stat-projects').textContent = cms.about_projects_completed;
-    if (cms.about_happy_clients) document.getElementById('stat-clients').textContent = cms.about_happy_clients;
+    // These homepage metrics are owned by the same CMS fields as the About page.
+    const stats = [
+      ['stat-experience', cms.about_experience_years],
+      ['stat-projects', cms.about_projects_completed],
+      ['stat-clients', cms.about_happy_clients]
+    ];
+    stats.forEach(([id, value]) => {
+      const element = document.getElementById(id);
+      if (element && typeof value === 'string' && value.trim()) element.textContent = value.trim();
+    });
 
     // About Section
     if (cms.about_title) document.getElementById('about-title').textContent = cms.about_title;
@@ -72,10 +114,141 @@ async function loadHomepageContent() {
     if (cms.contact_cta_description) document.getElementById('contact-cta-description').textContent = cms.contact_cta_description;
     const cCtaBtn = document.getElementById('contact-cta-btn');
     if (cCtaBtn && cms.contact_cta_btn_text) cCtaBtn.querySelector('span').textContent = cms.contact_cta_btn_text;
+    if (cCtaBtn && cms.contact_cta_btn_url) cCtaBtn.href = cms.contact_cta_btn_url;
 
+    return true;
   } catch (err) {
     console.warn('Error loading homepage content:', err.message);
+    throw err;
   }
+}
+
+function setupHomepageBannerDismissal(bannerSection) {
+  const closeButton = document.getElementById('homepage-display-banner-close');
+  if (!closeButton || bannerSection.dataset.dismissalBound === 'true') return;
+
+  const closeBanner = () => {
+    bannerSection.classList.add('hidden');
+    document.body.classList.remove('homepage-banner-open');
+    stopHomepageBannerAutoplay();
+  };
+
+  bannerSection.dataset.dismissalBound = 'true';
+  closeButton.addEventListener('click', closeBanner);
+  document.getElementById('homepage-banner-previous')?.addEventListener('click', () => showHomepageBannerSlide(homepageBannerIndex - 1));
+  document.getElementById('homepage-banner-next')?.addEventListener('click', () => showHomepageBannerSlide(homepageBannerIndex + 1));
+  bannerSection.addEventListener('click', event => {
+    if (event.target === bannerSection) closeBanner();
+  });
+  document.addEventListener('keydown', event => {
+    if (bannerSection.classList.contains('hidden')) return;
+    if (event.key === 'Escape') closeBanner();
+    if (homepageBannerUrls.length > 1 && event.key === 'ArrowLeft') showHomepageBannerSlide(homepageBannerIndex - 1);
+    if (homepageBannerUrls.length > 1 && event.key === 'ArrowRight') showHomepageBannerSlide(homepageBannerIndex + 1);
+  });
+}
+
+function setupHomepageBannerCarousel(banner, bannerSection) {
+  const hasMultipleImages = homepageBannerUrls.length > 1;
+  const previousButton = document.getElementById('homepage-banner-previous');
+  const nextButton = document.getElementById('homepage-banner-next');
+  const indicators = document.getElementById('homepage-banner-indicators');
+  previousButton?.classList.toggle('hidden', !hasMultipleImages);
+  nextButton?.classList.toggle('hidden', !hasMultipleImages);
+  indicators?.classList.toggle('hidden', !hasMultipleImages);
+  if (hasMultipleImages && indicators) {
+    indicators.replaceChildren(...homepageBannerUrls.map((_, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'homepage-banner-indicator';
+      button.setAttribute('aria-label', `Show banner image ${index + 1}`);
+      button.addEventListener('click', () => showHomepageBannerSlide(index));
+      return button;
+    }));
+  }
+  updateHomepageBannerIndicators();
+
+  let pointerStartX = null;
+  banner.addEventListener('pointerdown', event => {
+    pointerStartX = event.clientX;
+  });
+  banner.addEventListener('pointerup', event => {
+    if (pointerStartX === null) return;
+    const swipeDistance = event.clientX - pointerStartX;
+    pointerStartX = null;
+    if (Math.abs(swipeDistance) >= 40) {
+      showHomepageBannerSlide(homepageBannerIndex + (swipeDistance < 0 ? 1 : -1));
+    }
+  });
+  banner.addEventListener('pointercancel', () => {
+    pointerStartX = null;
+  });
+
+  bannerSection.addEventListener('mouseenter', pauseHomepageBannerAutoplay);
+  bannerSection.addEventListener('mouseleave', resumeHomepageBannerAutoplay);
+}
+
+function showHomepageBannerSlide(index) {
+  if (!homepageBannerUrls.length) return;
+  homepageBannerIndex = (index + homepageBannerUrls.length) % homepageBannerUrls.length;
+  const banner = document.getElementById('homepage-display-banner');
+  if (!banner) return;
+  banner.alt = `Featured announcement ${homepageBannerIndex + 1} of ${homepageBannerUrls.length}`;
+  loadHomepageBannerImage(banner, homepageBannerUrls[homepageBannerIndex]).catch(error => {
+    console.warn('Error loading homepage banner:', error.message);
+  });
+  updateHomepageBannerIndicators();
+}
+
+function updateHomepageBannerIndicators() {
+  document.querySelectorAll('.homepage-banner-indicator').forEach((indicator, index) => {
+    indicator.classList.toggle('is-active', index === homepageBannerIndex);
+    indicator.setAttribute('aria-current', index === homepageBannerIndex ? 'true' : 'false');
+  });
+}
+
+function startHomepageBannerAutoplay() {
+  stopHomepageBannerAutoplay();
+  if (homepageBannerUrls.length < 2 || homepageBannerPaused
+    || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  homepageBannerTimer = window.setInterval(() => showHomepageBannerSlide(homepageBannerIndex + 1), 5000);
+}
+
+function stopHomepageBannerAutoplay() {
+  if (homepageBannerTimer !== null) {
+    window.clearInterval(homepageBannerTimer);
+    homepageBannerTimer = null;
+  }
+}
+
+function pauseHomepageBannerAutoplay() {
+  homepageBannerPaused = true;
+  stopHomepageBannerAutoplay();
+}
+
+function resumeHomepageBannerAutoplay() {
+  homepageBannerPaused = false;
+  startHomepageBannerAutoplay();
+}
+
+function loadHomepageBannerImage(image, url) {
+  return new Promise((resolve, reject) => {
+    const handleLoad = () => {
+      if (image.naturalWidth > 0) {
+        image.classList.remove('hidden');
+        resolve();
+      } else {
+        reject(new Error('The featured banner image is invalid.'));
+      }
+    };
+    image.onload = handleLoad;
+    image.onerror = () => {
+      image.removeAttribute('src');
+      reject(new Error('The featured banner image could not be displayed.'));
+    };
+    image.src = url;
+    if (image.complete) handleLoad();
+  });
 }
 
 function renderAboutDescription(description) {
@@ -156,6 +329,7 @@ async function loadFeaturedBlogs() {
           <!-- Image -->
           <a href="/articles/${encodeURIComponent(b.slug)}" class="block relative aspect-video overflow-hidden bg-slate-800">
             <img src="${escapeHtml(b.featured_image || 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=800&q=80')}" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" decoding="async">
+            ${b.is_pinned ? '<span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-400 text-slate-950">Pinned</span>' : ''}
             ${b.category_name ? `
               <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-950/80 backdrop-blur-md text-indigo-300 border border-indigo-500/30">
                 ${escapeHtml(b.category_name)}

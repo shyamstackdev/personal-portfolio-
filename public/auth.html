@@ -6,6 +6,9 @@
   <title>Sign In / Register | Ghanashyam Budhathoki</title>
   <meta name="description" content="Sign in or create your account to unlock persistent conversations with Ghanashyam's personal AI Assistant.">
   <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/pwa-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   
   <!-- Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -601,15 +604,19 @@
       }
 
       try {
-        const res = await fetch(`/api/legal/${slug}`);
-        const data = await res.json();
-        if (data.success && data.data && data.data.content) {
-          bodyEl.innerHTML = data.data.content;
-        } else {
-          bodyEl.innerHTML = '<p class="text-rose-400">Failed to load content. Please click Open Page above to read directly.</p>';
+        const pagePath = isPrivacy ? '/privacy' : '/terms';
+        const response = await fetch(pagePath, { credentials: 'same-origin' });
+        if (!response.ok) throw new Error(`The legal page could not be loaded (${response.status}).`);
+
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const content = page.querySelector('#legal-content');
+        if (!content || !content.querySelector('h2')) {
+          throw new Error('The full legal document content is unavailable.');
         }
-      } catch (e) {
-        bodyEl.innerHTML = '<p class="text-rose-400">Failed to load document content. Please click Open Page above.</p>';
+        bodyEl.innerHTML = content.innerHTML;
+      } catch (error) {
+        console.error('Could not load full legal document:', error);
+        bodyEl.innerHTML = '<p class="text-rose-400">Could not load the full document. Please use Open Page above to read it.</p>';
       }
     }
 
@@ -624,7 +631,7 @@
 
   <!-- Legal Document Quick Preview Modal -->
   <div id="legalModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md hidden" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[85vh] max-h-[85dvh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-xs">
@@ -645,7 +652,7 @@
           </button>
         </div>
       </div>
-      <div id="legalModalBody" class="p-6 overflow-y-auto legal-modal-content max-w-none">
+      <div id="legalModalBody" class="p-6 flex-1 min-h-0 overflow-y-auto overscroll-contain legal-modal-content max-w-none">
         <div class="flex items-center justify-center py-10 text-slate-500">
           <i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Loading document...
         </div>
@@ -657,6 +664,7 @@
       </div>
     </div>
   </div>
+  <script src="/js/api.js"></script>
   <script src="/js/cookie-gate.js"></script>
 </body>
 </html>

@@ -23,11 +23,18 @@
     let currentLimit = 15;
     let currentStatus = '';
     let searchQuery = '';
+    let currentSort = 'created_at';
+    let currentDirection = 'desc';
     let targetUserToDelete = null;
 
     // Elements
     const tableBody = document.getElementById('users-table-body');
     const searchInput = document.getElementById('user-search-input');
+    const sortSelect = document.getElementById('user-sort');
+    const exportButtons = [
+      document.getElementById('export-users-csv'),
+      document.getElementById('export-users-xlsx')
+    ].filter(Boolean);
     const statusTabs = document.querySelectorAll('.user-status-tab');
     const paginationInfo = document.getElementById('pagination-info');
     const paginationCurrentPage = document.getElementById('pagination-current-page');
@@ -61,6 +68,15 @@
         currentPage = 1;
         loadUsers();
       }, 300);
+    });
+
+    sortSelect?.addEventListener('change', () => {
+      [currentSort, currentDirection] = sortSelect.value.split(':');
+      currentPage = 1;
+      loadUsers();
+    });
+    exportButtons.forEach(button => {
+      button.addEventListener('click', () => exportUsers(button.id.endsWith('xlsx') ? 'xlsx' : 'csv', button));
     });
 
     statusTabs.forEach(tab => {
@@ -140,7 +156,9 @@
           page: currentPage,
           limit: currentLimit,
           status: currentStatus,
-          q: searchQuery
+          q: searchQuery,
+          sort: currentSort,
+          dir: currentDirection
         });
 
         const data = await adminFetch(`/api/admin/users?${params.toString()}`);
@@ -250,6 +268,57 @@
             </td>
           </tr>
         `;
+      }
+    }
+
+    async function exportUsers(format, button) {
+      const originalLabel = button.textContent;
+      exportButtons.forEach(exportButton => {
+        exportButton.disabled = true;
+        if (exportButton === button) exportButton.textContent = 'Preparing export...';
+      });
+
+      try {
+        const params = new URLSearchParams({
+          format,
+          q: searchQuery,
+          status: currentStatus,
+          sort: currentSort,
+          dir: currentDirection
+        });
+        const token = localStorage.getItem('admin_token');
+        const response = await fetch(`/api/admin/users/export?${params}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
+        if (response.status === 401) {
+          localStorage.removeItem('admin_token');
+          localStorage.removeItem('admin_user');
+          window.location.href = '/admin/login.html';
+          throw new Error('Your admin session expired. Please sign in again.');
+        }
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw new Error(error.message || `Export failed (${response.status}).`);
+        }
+
+        const blob = await response.blob();
+        const downloadUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const isFiltered = Boolean(searchQuery || currentStatus);
+        link.href = downloadUrl;
+        link.download = `users-${isFiltered ? 'filtered-' : ''}${new Date().toISOString().slice(0, 10)}.${format}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        showAdminToast(`${isFiltered ? 'Filtered' : 'All'} users exported as ${format.toUpperCase()}.`, 'success');
+      } catch (error) {
+        showAdminToast(`User export failed: ${error.message}`, 'error');
+      } finally {
+        exportButtons.forEach(exportButton => {
+          exportButton.disabled = false;
+          if (exportButton === button) exportButton.textContent = originalLabel;
+        });
       }
     }
   }

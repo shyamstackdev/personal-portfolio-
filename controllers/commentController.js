@@ -114,7 +114,7 @@ async function getAdminComments(req, res, next) {
 
     let queryText = `
       SELECT 
-        c.id, c.blog_id, c.author_name, c.author_email, c.comment_text, c.status, c.created_at,
+        c.id, c.blog_id, c.author_name, c.author_email, c.comment_text, c.admin_reply, c.status, c.created_at,
         b.title AS blog_title, b.slug AS blog_slug
       FROM comments c
       LEFT JOIN blogs b ON c.blog_id = b.id
@@ -218,6 +218,34 @@ async function updateCommentStatus(req, res, next) {
   }
 }
 
+// PUT /api/admin/comments/:id/reply
+async function updateCommentReply(req, res, next) {
+  try {
+    const commentId = Number(req.params.id);
+    const { reply } = req.body;
+    if (!Number.isSafeInteger(commentId) || commentId < 1) {
+      return res.status(400).json({ success: false, message: 'Invalid comment ID.' });
+    }
+    if (typeof reply !== 'string' || reply.trim().length > 2000) {
+      return res.status(400).json({ success: false, message: 'Admin replies must be text up to 2000 characters.' });
+    }
+
+    const result = await db.query(
+      'UPDATE comments SET admin_reply = $1 WHERE id = $2 RETURNING id',
+      [reply.trim(), commentId]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Comment not found.' });
+    }
+    res.json({
+      success: true,
+      message: reply.trim() ? 'Admin reply saved.' : 'Admin reply removed.'
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 // POST /api/admin/comments/bulk-status
 async function bulkUpdateStatus(req, res, next) {
   try {
@@ -290,6 +318,7 @@ module.exports = {
   submitComment,
   getAdminComments,
   updateCommentStatus,
+  updateCommentReply,
   bulkUpdateStatus,
   deleteComment,
   bulkDeleteComments

@@ -19,6 +19,11 @@
   let currentCaptchaText = '';
   let activeChallengeType = 'visual'; // 'visual' | 'math'
   let mathAnswer = 0;
+  let gateSettings = {
+    cookie_gate_enabled: true,
+    cookie_gate_title: 'Human Verification & Cookies',
+    cookie_gate_message: 'To access this portfolio, please complete the human verification and accept our cookie policy.'
+  };
 
   // Check existing consent
   function getStoredConsent() {
@@ -60,6 +65,7 @@
     // Set cookie valid for 1 year
     const expires = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toUTCString();
     document.cookie = `${COOKIE_NAME}=accepted; path=/; expires=${expires}; SameSite=Lax`;
+    window.dispatchEvent(new Event('portfolio:consent-updated'));
   }
 
   function clearConsent() {
@@ -67,6 +73,7 @@
       localStorage.removeItem(STORAGE_KEY);
     } catch (e) {}
     document.cookie = `${COOKIE_NAME}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+    window.dispatchEvent(new Event('portfolio:consent-updated'));
   }
 
   // Generate random 5-char alphanumeric string excluding confusing chars
@@ -190,29 +197,31 @@
       <div class="cookie-gate-card" id="gateCard">
         <!-- Header -->
         <div class="cookie-gate-header">
-          <div class="flex items-center justify-between">
-            <div class="cookie-gate-badge">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              <span>Security &amp; Privacy Gateway</span>
-            </div>
-            ${isManageMode ? `
-              <button id="btnCloseManageModal" type="button" class="text-slate-400 hover:text-white transition-colors p-1" aria-label="Close preferences">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-              </button>
-            ` : ''}
+          <div class="cookie-gate-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Security &amp; Privacy Gateway</span>
           </div>
-          <h2 class="cookie-gate-title" id="gateTitle">
-            ${isManageMode ? 'Cookie &amp; Security Preferences' : 'Human Verification &amp; Cookies'}
-          </h2>
-          <p class="cookie-gate-subtitle">
-            ${isManageMode
-              ? 'Review and customize your active consent settings or revoke access at any time.'
-              : 'To access Ghanashyam Budhathoki’s Portfolio, please complete the human verification and accept our essential cookie policy.'}
-          </p>
+          <span class="cookie-gate-drag-hint" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01"/></svg>
+            <span>Drag to move</span>
+          </span>
+          ${isManageMode ? `<button id="btnCloseGate" type="button" class="cookie-gate-close" aria-label="Close preferences" title="Close preferences">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>` : ''}
         </div>
 
         <!-- Scrollable Body -->
         <div class="cookie-gate-body">
+          <div class="cookie-gate-intro">
+            <h2 class="cookie-gate-title" id="gateTitle">
+              ${isManageMode ? 'Cookie &amp; Security Preferences' : escapeGateText(gateSettings.cookie_gate_title)}
+            </h2>
+            <p class="cookie-gate-subtitle">
+              ${isManageMode
+                ? 'Review and customize your active consent settings or revoke access at any time.'
+                : escapeGateText(gateSettings.cookie_gate_message)}
+            </p>
+          </div>
 
           <!-- Section 1: CAPTCHA (Required for new visitors) -->
           <div id="captchaSection">
@@ -335,7 +344,7 @@
                   </label>
                 </div>
                 <p class="cookie-type-desc">
-                  Provides anonymous article readership counts and API latency metrics to improve overall platform performance.
+                  Provides anonymous visit counts, approximate visitor countries, and API latency metrics to improve the portfolio. Country analytics are recorded only while enabled.
                 </p>
               </div>
             </div>
@@ -366,11 +375,59 @@
 
     document.body.appendChild(overlay);
 
+    enableGateCardDragging(overlay);
+
     // Initialize CAPTCHA components
     initCaptchaLogic(overlay, isManageMode);
 
     // Bind Cookie Accept & Exit Buttons
     bindActions(overlay, isManageMode);
+  }
+
+  function enableGateCardDragging(overlay) {
+    const card = overlay.querySelector('#gateCard');
+    const header = card?.querySelector('.cookie-gate-header');
+    if (!card || !header) return;
+
+    header.setAttribute('aria-label', 'Drag this panel to move it');
+    header.setAttribute('title', 'Drag to move');
+    let position = { x: 0, y: 0 };
+    let drag = null;
+
+    header.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || event.target.closest('button, a, input, select, textarea')) return;
+      const rect = card.getBoundingClientRect();
+      drag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        baseLeft: rect.left - position.x,
+        baseTop: rect.top - position.y,
+        width: rect.width,
+        height: rect.height
+      };
+      header.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+
+    header.addEventListener('pointermove', event => {
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      const maxX = Math.max(0, overlay.clientWidth - drag.width - drag.baseLeft);
+      const maxY = Math.max(0, overlay.clientHeight - drag.height - drag.baseTop);
+      position = {
+        x: Math.max(-drag.baseLeft, Math.min(maxX, position.x + event.clientX - drag.startX)),
+        y: Math.max(-drag.baseTop, Math.min(maxY, position.y + event.clientY - drag.startY))
+      };
+      drag.startX = event.clientX;
+      drag.startY = event.clientY;
+      card.style.translate = `${position.x}px ${position.y}px`;
+    });
+
+    const stopDragging = event => {
+      if (drag?.pointerId === event.pointerId) drag = null;
+    };
+    header.addEventListener('pointerup', stopDragging);
+    header.addEventListener('pointercancel', stopDragging);
   }
 
   // Captcha Logic setup
@@ -517,7 +574,7 @@
   function bindActions(overlay, isManageMode) {
     const acceptBtn = overlay.querySelector('#btnGateAccept');
     const exitBtn = overlay.querySelector('#btnGateExit');
-    const closeBtn = overlay.querySelector('#btnCloseManageModal');
+    const closeBtn = overlay.querySelector('#btnCloseGate');
     const privacyLink = overlay.querySelector('#linkGatePrivacy');
     const termsLink = overlay.querySelector('#linkGateTerms');
 
@@ -558,15 +615,11 @@
       renderExitScreen(overlay);
     });
 
-    // Close Manage Modal
-    if (closeBtn) {
-      closeBtn.addEventListener('click', () => {
-        overlay.classList.add('gate-closing');
-        setTimeout(() => {
-          overlay.remove();
-        }, 350);
-      });
-    }
+    closeBtn?.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      closeGateOverlay(overlay);
+    });
 
     // Modal quick preview for Privacy and Terms so user doesn't lose verification state
     if (privacyLink) {
@@ -584,6 +637,12 @@
     }
   }
 
+  function closeGateOverlay(overlay) {
+    overlay.classList.add('gate-closing');
+    document.body.classList.remove('cookie-gate-locked');
+    window.setTimeout(() => overlay.remove(), 150);
+  }
+
   // Render Exit Screen when user declines / exits
   function renderExitScreen(overlay) {
     clearConsent();
@@ -591,6 +650,12 @@
     if (!card) return;
 
     card.innerHTML = `
+      <div class="cookie-gate-header">
+        <div class="cookie-gate-badge">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Security &amp; Privacy Gateway</span>
+        </div>
+      </div>
       <div class="cookie-gate-exit-screen">
         <div class="exit-icon-wrap">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
@@ -630,7 +695,6 @@
 
     const isPrivacy = slug.includes('privacy');
     const title = isPrivacy ? 'Privacy Policy' : 'Terms of Usage';
-    const apiSlug = isPrivacy ? 'privacy-policy' : 'terms-of-use';
     const preview = document.createElement('div');
     preview.className = 'gate-legal-modal-backdrop';
     preview.innerHTML = `
@@ -657,19 +721,20 @@
     });
 
     try {
-      const res = await fetch(`/api/legal/${apiSlug}`);
-      const data = await res.json();
-      const body = preview.querySelector('#legalPreviewBody');
-      if (data.success && data.data?.content) {
-        body.innerHTML = data.data.content;
-      } else {
-        body.innerHTML = `
-          <p>Please view the full policy at <a href="/${isPrivacy ? 'privacy' : 'terms'}" target="_blank" class="text-indigo-400 underline">/${isPrivacy ? 'privacy' : 'terms'}</a>.</p>
-        `;
+      const pagePath = isPrivacy ? '/privacy' : '/terms';
+      const response = await fetch(pagePath, { credentials: 'same-origin' });
+      if (!response.ok) throw new Error(`The legal page could not be loaded (${response.status}).`);
+
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const content = page.querySelector('#legal-content');
+      if (!content || !content.querySelector('h2')) {
+        throw new Error('The full legal document content is unavailable.');
       }
-    } catch (e) {
+      preview.querySelector('#legalPreviewBody').innerHTML = content.innerHTML;
+    } catch (error) {
+      console.error('Could not load full legal document:', error);
       preview.querySelector('#legalPreviewBody').innerHTML = `
-        <p>Please visit <a href="/${isPrivacy ? 'privacy' : 'terms'}" target="_blank" class="text-indigo-400 underline">/${isPrivacy ? 'privacy' : 'terms'}</a> to view the complete documentation.</p>
+        <p>Could not load the full document. Please open the <a href="/${isPrivacy ? 'privacy' : 'terms'}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 underline">complete ${title}</a>.</p>
       `;
     }
   }
@@ -678,9 +743,12 @@
   function showPreferencesTrigger() {
     if (document.getElementById('btnCookiePreferences')) return;
 
+    const chatPrivacyControl = document.getElementById('chatPrivacyControl');
     const trigger = document.createElement('button');
     trigger.id = 'btnCookiePreferences';
-    trigger.className = 'cookie-preferences-btn';
+    trigger.className = chatPrivacyControl
+      ? 'cookie-preferences-btn chat-cookie-preferences-btn'
+      : 'cookie-preferences-btn';
     trigger.type = 'button';
     trigger.setAttribute('aria-label', 'Open cookie preferences');
     trigger.title = 'Cookie & Security Preferences';
@@ -694,7 +762,14 @@
       showBarrierModal(true);
     });
 
-    document.body.appendChild(trigger);
+    (chatPrivacyControl || document.body).appendChild(trigger);
+    if (chatPrivacyControl && !chatPrivacyControl.querySelector('a[href="/help"]')) {
+      const helpLink = document.createElement('a');
+      helpLink.href = '/help';
+      helpLink.className = 'chat-website-help-link';
+      helpLink.textContent = 'Website Help';
+      chatPrivacyControl.appendChild(helpLink);
+    }
   }
 
   const GREETING_SHOWN_KEY = 'portfolio_greeting_shown';
@@ -837,14 +912,48 @@
     }
   }
 
-  // Main Initialization
-  function init() {
-    ensureStylesLoaded();
+  function ensureInstallPromptLoaded() {
+    if (document.querySelector('script[src*="pwa-install.js"]')) return;
+    const script = document.createElement('script');
+    script.src = '/js/pwa-install.js';
+    document.body.appendChild(script);
+  }
 
+  function escapeGateText(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // Main Initialization
+  async function init() {
+    ensureStylesLoaded();
+    ensureInstallPromptLoaded();
+
+    try {
+      const response = await fetch('/api/settings', { credentials: 'same-origin' });
+      if (!response.ok) throw new Error(`Site banner settings could not be loaded (${response.status}).`);
+      const result = await response.json();
+      if (result.success && result.data) {
+        gateSettings = { ...gateSettings, ...result.data };
+      }
+    } catch (error) {
+      console.error('Could not load visitor banner settings:', error);
+    }
+
+    if (gateSettings.cookie_gate_enabled === false || gateSettings.cookie_gate_enabled === 0) {
+      return;
+    }
     const consent = getStoredConsent();
     const isLegalPage = window.location.pathname.includes('/privacy') || window.location.pathname.includes('/terms');
 
-    if (!consent) {
+    if (consent) {
+      isCaptchaSolved = true;
+      showPreferencesTrigger();
+    } else {
       if (isLegalPage) {
         // Do NOT lock the screen or block reading of the privacy policy and terms!
         // User is directly reading the policy without obstruction.
@@ -853,10 +962,6 @@
       }
       // New user or unverified: display the barrier and block access immediately
       showBarrierModal(false);
-    } else {
-      // User has already solved CAPTCHA and accepted cookies
-      isCaptchaSolved = true;
-      showPreferencesTrigger();
     }
 
     // Expose global helper for footer button or admin/debug

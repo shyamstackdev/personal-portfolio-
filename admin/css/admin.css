@@ -27,9 +27,17 @@ body [class~="font-sans"] { font-family: var(--font-sans); }
 .admin-sidebar {
   width: min(16rem, calc(100vw - 2rem));
   max-width: calc(100vw - 2rem);
+  overflow: hidden;
 }
-.admin-sidebar > div:first-child { min-height: 0; }
-.admin-sidebar nav { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.admin-sidebar > div:first-child {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.admin-sidebar nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.admin-sidebar-footer { flex: 0 0 auto; }
 .admin-topbar { min-height: 64px; }
 .admin-sidebar-backdrop { touch-action: manipulation; }
 
@@ -61,6 +69,14 @@ code, pre {
 
 .modal-content {
   animation: modalScaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  overscroll-behavior: contain;
+}
+
+.message-detail-panel {
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
 }
 
@@ -131,6 +147,11 @@ code, pre {
     border-radius: 16px 16px 0 0;
     overflow-x: hidden;
     scrollbar-width: thin;
+  }
+
+  .message-detail-panel {
+    max-height: 92dvh;
+    margin: 0;
   }
 
   #blog-editor-form {

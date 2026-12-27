@@ -7,6 +7,9 @@
   <meta name="description" content="Official Terms and Conditions for utilizing Ghanashyam Budhathoki portfolio website, engineering code demonstrations, and conversational AI Assistant.">
   <link rel="canonical" href="https://www.ghanashyambudhathoki.com.np/terms">
   <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/pwa-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   
   <script>try{document.documentElement.dataset.theme='dark'}catch{document.documentElement.dataset.theme='dark'}</script>
   <link rel="stylesheet" href="/css/tailwind.css">
@@ -146,7 +149,7 @@
       </div>
 
       <!-- Hero Header -->
-      <div class="legal-card relative overflow-hidden rounded-3xl p-6 sm:p-10 mb-10 shadow-2xl">
+      <div class="legal-card relative overflow-hidden rounded-3xl p-6 sm:p-10 mb-10 shadow-2xl" data-page-intro="terms-of-use">
         <div class="space-y-4">
           <div class="w-12 h-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shadow-inner">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -154,8 +157,8 @@
             </svg>
           </div>
           <div>
-            <h1 id="legal-title" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Terms of Usage</h1>
-            <p id="legal-summary" class="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+            <h1 id="legal-title" data-page-intro-title class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Terms of Usage</h1>
+            <p id="legal-summary" data-page-intro-description class="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
               Terms and conditions governing the access and use of Ghanashyam Budhathoki portfolio website, APIs, and AI Assistant.
             </p>
           </div>
@@ -200,14 +203,92 @@
       <!-- Main Terms Content Article -->
       <article class="legal-card rounded-3xl p-6 sm:p-10 shadow-xl">
         <div id="legal-content" class="legal-content">
-          <!-- Dynamically populated or rendered from initial cache -->
-          <div class="animate-pulse space-y-4">
-            <div class="h-6 bg-slate-800 rounded w-1/3"></div>
-            <div class="h-4 bg-slate-800 rounded w-full"></div>
-            <div class="h-4 bg-slate-800 rounded w-5/6"></div>
-            <div class="h-6 bg-slate-800 rounded w-1/4 mt-8"></div>
-            <div class="h-4 bg-slate-800 rounded w-full"></div>
-          </div>
+
+          <h2>1. Agreement to Terms</h2>
+          <p>By accessing or using the website, applications, AI assistant, and related services provided by <strong>Ghanashyam Budhathoki</strong> ("we", "us", or "the Platform") at <a href="https://www.ghanashyambudhathoki.com.np">https://www.ghanashyambudhathoki.com.np</a>, you acknowledge that you have read, understood, and agree to be bound by these Terms of Usage ("Terms"). If you do not agree to these Terms, you must discontinue your use of the Platform immediately.</p>
+          <p>These Terms apply to all visitors, registered users, and guests who access or use any part of the Platform, including the AI Assistant, portfolio content, contact forms, and developer tools.</p>
+
+          <h2>2. Intellectual Property Rights</h2>
+          <p>Unless expressly stated otherwise, all content on this website — including software architecture diagrams, source code demonstrations, articles, case studies, graphic user interfaces, brand assets, and textual content — is the proprietary intellectual property of Ghanashyam Budhathoki and is protected by applicable copyright, trademark, and intellectual property laws.</p>
+          <p>You may view, read, and bookmark content for personal, non-commercial evaluation and reference. Reproduction, modification, redistribution, or commercial exploitation of any content without prior written consent is strictly prohibited.</p>
+          <ul>
+            <li>You may not scrape, mirror, or republish portfolio content without explicit written permission.</li>
+            <li>You may not use any branding, logos, or design elements from this Platform to misrepresent affiliation with Ghanashyam Budhathoki.</li>
+            <li>Educational citations and links to public articles are permitted with proper attribution.</li>
+          </ul>
+
+          <h2>3. User Accounts &amp; Responsibilities</h2>
+          <p>When you create an account to access interactive features or persistent AI chat history, the following conditions apply:</p>
+          <ul>
+            <li>You must provide accurate, current, and complete registration information including your real name and a valid email address.</li>
+            <li>You are solely responsible for maintaining the confidentiality of your login credentials and for all activity that occurs under your account.</li>
+            <li>You agree to notify us immediately of any unauthorized use or security compromise of your account.</li>
+            <li>Each account is for individual use only. Sharing credentials or creating accounts on behalf of third parties without disclosure is not permitted.</li>
+            <li>We reserve the right to suspend or permanently terminate accounts that violate these Terms, engage in abusive conduct, or misuse the AI Assistant.</li>
+            <li>Upon account deletion, your personal data and chat history will be removed from our active systems, subject to any legally mandated retention periods.</li>
+          </ul>
+
+          <h2>4. Acceptable Use Policy</h2>
+          <p>You agree not to engage in any of the following prohibited activities while using the Platform:</p>
+          <ul>
+            <li>Attempting to probe, scan, or breach the vulnerability of our servers, APIs, or database systems.</li>
+            <li>Deploying automated scripts, bots, spiders, crawlers, or scrapers to harvest data or flood endpoints with unreasonable traffic loads.</li>
+            <li>Submitting harmful code, viruses, trojans, ransomware, or malicious payloads through forms, chat inputs, or file uploads.</li>
+            <li>Using the AI Assistant to generate, transmit, or solicit harmful, abusive, harassing, defamatory, discriminatory, or unlawful material.</li>
+            <li>Attempting prompt injections, jailbreak attempts, or adversarial attacks designed to compromise the AI assistant or reveal internal system instructions.</li>
+            <li>Performing denial-of-service (DoS) or distributed denial-of-service (DDoS) attacks against the Platform or its hosting infrastructure.</li>
+            <li>Circumventing rate limits, usage quotas, or guest AI message limits through technical or social means.</li>
+            <li>Misrepresenting your identity, affiliation, or relationship with Ghanashyam Budhathoki in any communication.</li>
+          </ul>
+
+          <h2>5. AI Assistant — Guest Access &amp; Usage Limits</h2>
+          <p>The AI Assistant is accessible to both registered users and unauthenticated guests, subject to the following conditions:</p>
+          <ul>
+            <li><strong>Guest Users:</strong> Unauthenticated visitors may send up to <strong>3 (three) free AI messages</strong> per browser session. This limit is tracked via browser localStorage and is enforced to ensure fair access and prevent abuse.</li>
+            <li><strong>Registered Users:</strong> Authenticated users with a verified account enjoy unlimited access to the AI Assistant and persistent conversation history.</li>
+            <li>Guest AI usage limits cannot be circumvented by clearing chat history within the interface. The counter persists in browser storage until manually cleared.</li>
+            <li>Attempts to systematically bypass usage limits (e.g., via automation, repeated localStorage clearing, or scripted requests) constitute a violation of these Terms.</li>
+          </ul>
+
+          <h2>6. AI Assistant Disclaimer</h2>
+          <p>The AI Assistant provided on this platform is designed as an interactive guide to showcase portfolio projects, technical expertise, and engineering insights. By using the AI Assistant, you acknowledge that:</p>
+          <ul>
+            <li>AI responses are generated dynamically using large language model inference and may occasionally contain approximations, inaccuracies, or outdated information.</li>
+            <li>Information provided by the assistant regarding availability, timelines, pricing, or technical recommendations should be formally confirmed with Ghanashyam Budhathoki directly before relying on it for contractual or business decisions.</li>
+            <li>The AI Assistant is provided on an "as-is" and "as-available" basis without warranties of any kind, express or implied.</li>
+            <li>The Platform reserves the right to modify, restrict, or discontinue AI Assistant access at any time without prior notice.</li>
+            <li>AI responses are not legal, financial, or professional advice. Always consult qualified professionals for consequential decisions.</li>
+          </ul>
+
+          <h2>7. Limitation of Liability</h2>
+          <p>To the maximum extent permitted by applicable law, Ghanashyam Budhathoki and contributors shall not be liable for any indirect, incidental, special, consequential, or punitive damages — including but not limited to loss of profits, data, goodwill, business opportunities, or system downtime — arising out of or connected with:</p>
+          <ul>
+            <li>Your access to, use of, or inability to use the Platform or any of its features.</li>
+            <li>Any content obtained from the Platform, including AI-generated responses.</li>
+            <li>Unauthorized access to or alteration of your data due to third-party actions beyond our reasonable control.</li>
+            <li>Any bugs, errors, viruses, or other harmful components that may be transmitted through the Platform.</li>
+          </ul>
+          <p>In jurisdictions where limitation of liability is restricted, our liability is limited to the maximum extent permitted by law.</p>
+
+          <h2>8. External Links &amp; Third-Party Services</h2>
+          <p>Our portfolio may contain links to third-party websites such as GitHub, LinkedIn, npm, live client deployments, or external technical articles. These links are provided for convenience and informational purposes only. We do not control or endorse the content, privacy practices, or operations of external sites and accept no responsibility for their actions.</p>
+          <p>By clicking external links, you leave our Platform and are subject to the terms and privacy policies of the destination websites. We encourage you to review those policies independently.</p>
+
+          <h2>9. Modifications to Terms</h2>
+          <p>We reserve the right to modify or replace these Terms at any time to reflect software updates, new feature releases, legal requirements, or evolving service conditions. Any modifications will become effective immediately upon posting to this page with an updated revision date displayed in the header section.</p>
+          <p>Your continued use of the Platform after such changes constitutes your acceptance of the revised Terms. We recommend reviewing this page periodically to stay informed of any updates. Material changes may be announced via a notice on the Platform homepage.</p>
+
+          <h2>10. Contact &amp; Inquiries</h2>
+          <p>For questions regarding these Terms, licensing requests, content takedown requests, or legal inquiries, please contact:</p>
+          <p>
+            <strong>Ghanashyam Budhathoki</strong><br>
+            Full-Stack Software Engineer<br>
+            Email: <a href="mailto:ghanashyambudhathoki04@gmail.com">ghanashyambudhathoki04@gmail.com</a><br>
+            Website: <a href="https://www.ghanashyambudhathoki.com.np">https://www.ghanashyambudhathoki.com.np</a><br>
+            Contact Form: <a href="/contact.html">https://www.ghanashyambudhathoki.com.np/contact</a>
+          </p>
+          <p>We aim to respond to all formal inquiries within 5 business days. Your use of this Platform signifies your acceptance of these Terms in their entirety.</p>
+
         </div>
       </article>
 
@@ -236,89 +317,6 @@
   <script src="/js/theme.js"></script>
   <script src="/js/components.js"></script>
   <script src="/js/cookie-gate.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', async () => {
-      const contentEl = document.getElementById('legal-content');
-      const titleEl = document.getElementById('legal-title');
-      const summaryEl = document.getElementById('legal-summary');
-      const dateEl = document.getElementById('legal-date');
-
-      try {
-        const res = await apiFetch('/api/legal/terms-of-use');
-        if (res.success && res.data) {
-          const page = res.data;
-          if (page.title) titleEl.textContent = page.title;
-          if (page.summary) summaryEl.textContent = page.summary;
-          if (page.content) contentEl.innerHTML = page.content;
-          if (page.meta_title) document.title = page.meta_title;
-          if (page.updated_at) {
-            const date = new Date(page.updated_at);
-            dateEl.textContent = date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-          }
-        } else {
-          showFallback();
-        }
-      } catch (err) {
-        console.warn('Could not fetch legal page from API, using fallback:', err);
-        showFallback();
-      }
-
-      function showFallback() {
-        contentEl.innerHTML = `
-          <h2>1. Agreement to Terms</h2>
-          <p>By accessing or using the website, applications, AI assistant, and related services provided by <strong>Ghanashyam Budhathoki</strong> ("we", "us", or "the Platform") at <a href="https://www.ghanashyambudhathoki.com.np">https://www.ghanashyambudhathoki.com.np</a>, you acknowledge that you have read, understood, and agree to be bound by these Terms of Usage ("Terms"). If you do not agree to these Terms, you must discontinue your use of the Platform immediately.</p>
-
-          <h2>2. Intellectual Property Rights</h2>
-          <p>Unless expressly stated otherwise, all content on this website—including software architecture diagrams, source code demonstrations, articles, case studies, graphic user interfaces, brand assets, and textual content—is the proprietary intellectual property of Ghanashyam Budhathoki and is protected by applicable copyright, trademark, and intellectual property laws.</p>
-          <p>You may view, read, and bookmark content for personal, non-commercial evaluation. Reproduction, modification, redistribution, or commercial exploitation without prior written consent is strictly prohibited.</p>
-
-          <h2>3. User Accounts &amp; Responsibilities</h2>
-          <p>When you create an account to access interactive features or persistent AI chat history:</p>
-          <ul>
-            <li>You must provide accurate, current, and complete registration information.</li>
-            <li>You are solely responsible for maintaining the confidentiality of your login credentials.</li>
-            <li>You agree to notify us immediately of any unauthorized use or security compromise of your account.</li>
-            <li>We reserve the right to suspend or terminate accounts that violate these Terms or engage in abusive conduct.</li>
-          </ul>
-
-          <h2>4. Acceptable Use Policy</h2>
-          <p>You agree not to engage in any of the following prohibited activities:</p>
-          <ul>
-            <li>Attempting to probe, scan, or breach the vulnerability of our servers, APIs, or database systems.</li>
-            <li>Deploying automated scripts, bots, spiders, or scrapers to harvest data or flood endpoints with unreasonable traffic loads.</li>
-            <li>Submitting harmful code, viruses, trojans, or malicious payloads through forms or chat inputs.</li>
-            <li>Using the AI Assistant to generate, transmit, or solicit harmful, abusive, harassing, defamatory, or unlawful material.</li>
-            <li>Attempting prompt injections or adversarial attacks designed to compromise the AI assistant or reveal internal system instructions.</li>
-          </ul>
-
-          <h2>5. AI Assistant Disclaimer</h2>
-          <p>The AI Assistant provided on this platform is designed as an interactive guide to showcase portfolio projects, technical expertise, and engineering insights. You acknowledge that:</p>
-          <ul>
-            <li>AI responses are generated dynamically using large language model inference and may occasionally contain approximations or discrepancies.</li>
-            <li>Information provided by the assistant regarding availability, timelines, pricing, or technical recommendations should be formally confirmed with Ghanashyam Budhathoki directly before relying on it for contractual or business decisions.</li>
-            <li>The AI Assistant is provided on an "as-is" and "as-available" basis without warranties of any kind.</li>
-          </ul>
-
-          <h2>6. Limitation of Liability</h2>
-          <p>To the maximum extent permitted by applicable law, Ghanashyam Budhathoki and contributors shall not be liable for any indirect, incidental, special, consequential, or punitive damages—including loss of profits, data, goodwill, or system downtime—arising out of or connected with your access to, use of, or inability to use the Platform.</p>
-
-          <h2>7. External Links &amp; Third-Party Services</h2>
-          <p>Our portfolio may contain links to third-party websites (such as GitHub, LinkedIn, Twitter/X, live client deployments, or external articles). We do not control or endorse the content or practices of these external sites and accept no responsibility for their operations or privacy policies.</p>
-
-          <h2>8. Modifications to Terms</h2>
-          <p>We reserve the right to modify or replace these Terms at any time to reflect software updates, legal requirements, or evolving service features. Any modifications will become effective immediately upon posting to this page with an updated revision date. Your continued use of the Platform after such changes constitutes acceptance of the new Terms.</p>
-
-          <h2>9. Contact &amp; Inquiries</h2>
-          <p>For inquiries, questions regarding these Terms, or licensing requests, please contact:</p>
-          <p>
-            <strong>Ghanashyam Budhathoki</strong><br>
-            Full-Stack Software Engineer<br>
-            Email: <a href="mailto:ghanashyambudhathoki04@gmail.com">ghanashyambudhathoki04@gmail.com</a><br>
-            Website: <a href="https://www.ghanashyambudhathoki.com.np">https://www.ghanashyambudhathoki.com.np</a>
-          </p>
-        `;
-      }
-    });
-  </script>
+  <script src="/js/page-introductions.js"></script>
 </body>
 </html>
